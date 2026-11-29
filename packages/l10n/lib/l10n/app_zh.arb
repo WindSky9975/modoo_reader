@@ -386,6 +386,19 @@
   "@annotationsTitle": {
     "description": "Title of the paragraph notes list."
   },
+  "exportNotes": "导出 Markdown",
+  "@exportNotes": {
+    "description": "Button that writes the notes and bookmarks of a book to a Markdown file."
+  },
+  "notesExported": "已导出到 {path}",
+  "@notesExported": {
+    "description": "Snackbar after the notes were written.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "annotationsThisPage": "本页批注",
   "@annotationsThisPage": {
     "description": "Menu item that opens the notes of the current page."

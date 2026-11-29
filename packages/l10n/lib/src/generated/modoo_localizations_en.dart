@@ -291,6 +291,14 @@ class ModooLocalizationsEn extends ModooLocalizations {
   String get annotationsTitle => 'Notes';
 
   @override
+  String get exportNotes => 'Export Markdown';
+
+  @override
+  String notesExported(String path) {
+    return 'Saved to $path';
+  }
+
+  @override
   String get annotationsThisPage => 'Notes on this page';
 
   @override

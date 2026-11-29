@@ -604,6 +604,18 @@ abstract class ModooLocalizations {
   /// **'批注'**
   String get annotationsTitle;
 
+  /// Button that writes the notes and bookmarks of a book to a Markdown file.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出 Markdown'**
+  String get exportNotes;
+
+  /// Snackbar after the notes were written.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导出到 {path}'**
+  String notesExported(String path);
+
   /// Menu item that opens the notes of the current page.
   ///
   /// In zh, this message translates to:

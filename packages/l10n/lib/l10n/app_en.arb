@@ -123,6 +123,8 @@
   "themeAmoled": "Black",
   "retry": "Retry",
   "annotationsTitle": "Notes",
+  "exportNotes": "Export Markdown",
+  "notesExported": "Saved to {path}",
   "annotationsThisPage": "Notes on this page",
   "annotationHint": "Write down your thoughts",
   "annotationSaved": "Note saved",

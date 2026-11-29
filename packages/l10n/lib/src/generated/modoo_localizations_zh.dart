@@ -283,6 +283,14 @@ class ModooLocalizationsZh extends ModooLocalizations {
   String get annotationsTitle => '批注';
 
   @override
+  String get exportNotes => '导出 Markdown';
+
+  @override
+  String notesExported(String path) {
+    return '已导出到 $path';
+  }
+
+  @override
   String get annotationsThisPage => '本页批注';
 
   @override

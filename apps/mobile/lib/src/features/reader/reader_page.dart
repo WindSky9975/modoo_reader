@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +13,7 @@ import 'package:modoo_reader_engine/modoo_reader_engine.dart';
 import 'package:modoo_ui/modoo_ui.dart';
 
 import '../../providers/app_providers.dart';
+import 'notes_markdown.dart';
 import 'reading_session_recorder.dart';
 
 /// Paginated reader.
@@ -833,6 +837,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
             final AsyncValue<List<Annotation>> notes = ref.watch(
               annotationsProvider(widget.bookId),
             );
+            final List<Bookmark> marks =
+                ref.watch(bookmarksProvider(widget.bookId)).value ?? const <Bookmark>[];
             return SafeArea(
               child: SizedBox(
                 height: MediaQuery.sizeOf(context).height * 0.6,
@@ -840,10 +846,29 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                      child: Text(
-                        context.l10n.annotationsTitle,
-                        style: Theme.of(context).textTheme.titleMedium,
+                      padding: const EdgeInsets.fromLTRB(20, 0, 8, 8),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              context.l10n.annotationsTitle,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: context.l10n.exportNotes,
+                            icon: const Icon(Icons.ios_share),
+                            onPressed: (notes.value?.isEmpty ?? true) && marks.isEmpty
+                                ? null
+                                : () => unawaited(
+                                    _exportNotes(
+                                      context,
+                                      notes.value ?? const <Annotation>[],
+                                      marks,
+                                    ),
+                                  ),
+                          ),
+                        ],
                       ),
                     ),
                     Expanded(
@@ -898,6 +923,30 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
         );
       },
     );
+  }
+
+  Future<void> _exportNotes(
+    BuildContext context,
+    List<Annotation> notes,
+    List<Bookmark> marks,
+  ) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ModooLocalizations strings = context.l10n;
+    final String title = ref.watch(bookByIdProvider(widget.bookId)).value?.title ?? '';
+    final String markdown = buildNotesMarkdown(
+      bookTitle: title,
+      annotations: notes,
+      bookmarks: marks,
+      chapterTitle: (int index) => _chapterAt(index)?.title ?? '',
+    );
+    final String safeTitle = title.isEmpty ? 'notes' : title;
+    final String? path = await FilePicker.saveFile(
+      dialogTitle: strings.exportNotes,
+      fileName: '$safeTitle-批注.md',
+      bytes: Uint8List.fromList(utf8.encode(markdown)),
+    );
+    if (path == null) return;
+    messenger.showSnackBar(SnackBar(content: Text(strings.notesExported(path))));
   }
 
   void _openBookmarks() {
