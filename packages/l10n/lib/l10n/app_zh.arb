@@ -423,6 +423,10 @@
   "@editAnnotation": {
     "description": "Title of the note editor when a note already exists."
   },
+  "highlightParagraph": "划线",
+  "@highlightParagraph": {
+    "description": "Tooltip of the button that underlines a paragraph."
+  },
   "paragraphNumber": "第 {index} 段",
   "@paragraphNumber": {
     "description": "Label of a paragraph inside the notes sheet.",

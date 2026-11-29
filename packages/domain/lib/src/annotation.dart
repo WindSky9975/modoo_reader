@@ -28,6 +28,12 @@ abstract class Annotation with _$Annotation {
     required String excerpt,
     required String body,
     required DateTime createdAt,
+
+    /// True when the paragraph is underlined as well.
+    ///
+    /// Kept separate from [body] so a paragraph can be underlined and carry a
+    /// remark at the same time — the unique key is the paragraph, not the kind.
+    @Default(false) bool highlighted,
   }) = _Annotation;
 
   const Annotation._();

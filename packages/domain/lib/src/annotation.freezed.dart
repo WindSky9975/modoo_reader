@@ -17,7 +17,11 @@ mixin _$Annotation {
 /// 0 before the row is inserted.
  int get id; int get bookId; int get chapterIndex;/// Character offset of the paragraph start, relative to the chapter body.
  int get startOffset;/// Character offset one past the paragraph's last character.
- int get endOffset; String get excerpt; String get body; DateTime get createdAt;
+ int get endOffset; String get excerpt; String get body; DateTime get createdAt;/// True when the paragraph is underlined as well.
+///
+/// Kept separate from [body] so a paragraph can be underlined and carry a
+/// remark at the same time — the unique key is the paragraph, not the kind.
+ bool get highlighted;
 /// Create a copy of Annotation
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +32,16 @@ $AnnotationCopyWith<Annotation> get copyWith => _$AnnotationCopyWithImpl<Annotat
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Annotation&&(identical(other.id, id) || other.id == id)&&(identical(other.bookId, bookId) || other.bookId == bookId)&&(identical(other.chapterIndex, chapterIndex) || other.chapterIndex == chapterIndex)&&(identical(other.startOffset, startOffset) || other.startOffset == startOffset)&&(identical(other.endOffset, endOffset) || other.endOffset == endOffset)&&(identical(other.excerpt, excerpt) || other.excerpt == excerpt)&&(identical(other.body, body) || other.body == body)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Annotation&&(identical(other.id, id) || other.id == id)&&(identical(other.bookId, bookId) || other.bookId == bookId)&&(identical(other.chapterIndex, chapterIndex) || other.chapterIndex == chapterIndex)&&(identical(other.startOffset, startOffset) || other.startOffset == startOffset)&&(identical(other.endOffset, endOffset) || other.endOffset == endOffset)&&(identical(other.excerpt, excerpt) || other.excerpt == excerpt)&&(identical(other.body, body) || other.body == body)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.highlighted, highlighted) || other.highlighted == highlighted));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,bookId,chapterIndex,startOffset,endOffset,excerpt,body,createdAt);
+int get hashCode => Object.hash(runtimeType,id,bookId,chapterIndex,startOffset,endOffset,excerpt,body,createdAt,highlighted);
 
 @override
 String toString() {
-  return 'Annotation(id: $id, bookId: $bookId, chapterIndex: $chapterIndex, startOffset: $startOffset, endOffset: $endOffset, excerpt: $excerpt, body: $body, createdAt: $createdAt)';
+  return 'Annotation(id: $id, bookId: $bookId, chapterIndex: $chapterIndex, startOffset: $startOffset, endOffset: $endOffset, excerpt: $excerpt, body: $body, createdAt: $createdAt, highlighted: $highlighted)';
 }
 
 
@@ -48,7 +52,7 @@ abstract mixin class $AnnotationCopyWith<$Res>  {
   factory $AnnotationCopyWith(Annotation value, $Res Function(Annotation) _then) = _$AnnotationCopyWithImpl;
 @useResult
 $Res call({
- int id, int bookId, int chapterIndex, int startOffset, int endOffset, String excerpt, String body, DateTime createdAt
+ int id, int bookId, int chapterIndex, int startOffset, int endOffset, String excerpt, String body, DateTime createdAt, bool highlighted
 });
 
 
@@ -65,7 +69,7 @@ class _$AnnotationCopyWithImpl<$Res>
 
 /// Create a copy of Annotation
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? bookId = null,Object? chapterIndex = null,Object? startOffset = null,Object? endOffset = null,Object? excerpt = null,Object? body = null,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? bookId = null,Object? chapterIndex = null,Object? startOffset = null,Object? endOffset = null,Object? excerpt = null,Object? body = null,Object? createdAt = null,Object? highlighted = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,bookId: null == bookId ? _self.bookId : bookId // ignore: cast_nullable_to_non_nullable
@@ -75,7 +79,8 @@ as int,endOffset: null == endOffset ? _self.endOffset : endOffset // ignore: cas
 as int,excerpt: null == excerpt ? _self.excerpt : excerpt // ignore: cast_nullable_to_non_nullable
 as String,body: null == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
 as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as DateTime,highlighted: null == highlighted ? _self.highlighted : highlighted // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -160,10 +165,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int bookId,  int chapterIndex,  int startOffset,  int endOffset,  String excerpt,  String body,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int bookId,  int chapterIndex,  int startOffset,  int endOffset,  String excerpt,  String body,  DateTime createdAt,  bool highlighted)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Annotation() when $default != null:
-return $default(_that.id,_that.bookId,_that.chapterIndex,_that.startOffset,_that.endOffset,_that.excerpt,_that.body,_that.createdAt);case _:
+return $default(_that.id,_that.bookId,_that.chapterIndex,_that.startOffset,_that.endOffset,_that.excerpt,_that.body,_that.createdAt,_that.highlighted);case _:
   return orElse();
 
 }
@@ -181,10 +186,10 @@ return $default(_that.id,_that.bookId,_that.chapterIndex,_that.startOffset,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int bookId,  int chapterIndex,  int startOffset,  int endOffset,  String excerpt,  String body,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int bookId,  int chapterIndex,  int startOffset,  int endOffset,  String excerpt,  String body,  DateTime createdAt,  bool highlighted)  $default,) {final _that = this;
 switch (_that) {
 case _Annotation():
-return $default(_that.id,_that.bookId,_that.chapterIndex,_that.startOffset,_that.endOffset,_that.excerpt,_that.body,_that.createdAt);case _:
+return $default(_that.id,_that.bookId,_that.chapterIndex,_that.startOffset,_that.endOffset,_that.excerpt,_that.body,_that.createdAt,_that.highlighted);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -201,10 +206,10 @@ return $default(_that.id,_that.bookId,_that.chapterIndex,_that.startOffset,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int bookId,  int chapterIndex,  int startOffset,  int endOffset,  String excerpt,  String body,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int bookId,  int chapterIndex,  int startOffset,  int endOffset,  String excerpt,  String body,  DateTime createdAt,  bool highlighted)?  $default,) {final _that = this;
 switch (_that) {
 case _Annotation() when $default != null:
-return $default(_that.id,_that.bookId,_that.chapterIndex,_that.startOffset,_that.endOffset,_that.excerpt,_that.body,_that.createdAt);case _:
+return $default(_that.id,_that.bookId,_that.chapterIndex,_that.startOffset,_that.endOffset,_that.excerpt,_that.body,_that.createdAt,_that.highlighted);case _:
   return null;
 
 }
@@ -216,7 +221,7 @@ return $default(_that.id,_that.bookId,_that.chapterIndex,_that.startOffset,_that
 
 
 class _Annotation extends Annotation {
-  const _Annotation({required this.id, required this.bookId, required this.chapterIndex, required this.startOffset, required this.endOffset, required this.excerpt, required this.body, required this.createdAt}): super._();
+  const _Annotation({required this.id, required this.bookId, required this.chapterIndex, required this.startOffset, required this.endOffset, required this.excerpt, required this.body, required this.createdAt, this.highlighted = false}): super._();
   
 
 /// 0 before the row is inserted.
@@ -230,6 +235,11 @@ class _Annotation extends Annotation {
 @override final  String excerpt;
 @override final  String body;
 @override final  DateTime createdAt;
+/// True when the paragraph is underlined as well.
+///
+/// Kept separate from [body] so a paragraph can be underlined and carry a
+/// remark at the same time — the unique key is the paragraph, not the kind.
+@override@JsonKey() final  bool highlighted;
 
 /// Create a copy of Annotation
 /// with the given fields replaced by the non-null parameter values.
@@ -241,16 +251,16 @@ _$AnnotationCopyWith<_Annotation> get copyWith => __$AnnotationCopyWithImpl<_Ann
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Annotation&&(identical(other.id, id) || other.id == id)&&(identical(other.bookId, bookId) || other.bookId == bookId)&&(identical(other.chapterIndex, chapterIndex) || other.chapterIndex == chapterIndex)&&(identical(other.startOffset, startOffset) || other.startOffset == startOffset)&&(identical(other.endOffset, endOffset) || other.endOffset == endOffset)&&(identical(other.excerpt, excerpt) || other.excerpt == excerpt)&&(identical(other.body, body) || other.body == body)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Annotation&&(identical(other.id, id) || other.id == id)&&(identical(other.bookId, bookId) || other.bookId == bookId)&&(identical(other.chapterIndex, chapterIndex) || other.chapterIndex == chapterIndex)&&(identical(other.startOffset, startOffset) || other.startOffset == startOffset)&&(identical(other.endOffset, endOffset) || other.endOffset == endOffset)&&(identical(other.excerpt, excerpt) || other.excerpt == excerpt)&&(identical(other.body, body) || other.body == body)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.highlighted, highlighted) || other.highlighted == highlighted));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,bookId,chapterIndex,startOffset,endOffset,excerpt,body,createdAt);
+int get hashCode => Object.hash(runtimeType,id,bookId,chapterIndex,startOffset,endOffset,excerpt,body,createdAt,highlighted);
 
 @override
 String toString() {
-  return 'Annotation(id: $id, bookId: $bookId, chapterIndex: $chapterIndex, startOffset: $startOffset, endOffset: $endOffset, excerpt: $excerpt, body: $body, createdAt: $createdAt)';
+  return 'Annotation(id: $id, bookId: $bookId, chapterIndex: $chapterIndex, startOffset: $startOffset, endOffset: $endOffset, excerpt: $excerpt, body: $body, createdAt: $createdAt, highlighted: $highlighted)';
 }
 
 
@@ -261,7 +271,7 @@ abstract mixin class _$AnnotationCopyWith<$Res> implements $AnnotationCopyWith<$
   factory _$AnnotationCopyWith(_Annotation value, $Res Function(_Annotation) _then) = __$AnnotationCopyWithImpl;
 @override @useResult
 $Res call({
- int id, int bookId, int chapterIndex, int startOffset, int endOffset, String excerpt, String body, DateTime createdAt
+ int id, int bookId, int chapterIndex, int startOffset, int endOffset, String excerpt, String body, DateTime createdAt, bool highlighted
 });
 
 
@@ -278,7 +288,7 @@ class __$AnnotationCopyWithImpl<$Res>
 
 /// Create a copy of Annotation
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? bookId = null,Object? chapterIndex = null,Object? startOffset = null,Object? endOffset = null,Object? excerpt = null,Object? body = null,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? bookId = null,Object? chapterIndex = null,Object? startOffset = null,Object? endOffset = null,Object? excerpt = null,Object? body = null,Object? createdAt = null,Object? highlighted = null,}) {
   return _then(_Annotation(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,bookId: null == bookId ? _self.bookId : bookId // ignore: cast_nullable_to_non_nullable
@@ -288,7 +298,8 @@ as int,endOffset: null == endOffset ? _self.endOffset : endOffset // ignore: cas
 as int,excerpt: null == excerpt ? _self.excerpt : excerpt // ignore: cast_nullable_to_non_nullable
 as String,body: null == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
 as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as DateTime,highlighted: null == highlighted ? _self.highlighted : highlighted // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

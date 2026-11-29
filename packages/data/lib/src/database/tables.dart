@@ -157,6 +157,9 @@ class Annotations extends Table {
 
   DateTimeColumn get createdAt => dateTime()();
 
+  /// True when the paragraph is also underlined; old rows read as false.
+  BoolColumn get highlighted => boolean().withDefault(const Constant<bool>(false))();
+
   @override
   List<Set<Column<Object>>> get uniqueKeys => <Set<Column<Object>>>[
     <Column<Object>>{bookId, chapterIndex, startOffset},

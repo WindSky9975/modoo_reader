@@ -652,6 +652,12 @@ abstract class ModooLocalizations {
   /// **'编辑批注'**
   String get editAnnotation;
 
+  /// Tooltip of the button that underlines a paragraph.
+  ///
+  /// In zh, this message translates to:
+  /// **'划线'**
+  String get highlightParagraph;
+
   /// Label of a paragraph inside the notes sheet.
   ///
   /// In zh, this message translates to:

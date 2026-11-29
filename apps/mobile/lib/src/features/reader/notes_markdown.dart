@@ -46,7 +46,7 @@ String buildNotesMarkdown({
       out
         ..writeln('> ${_quote(note.excerpt)}')
         ..writeln()
-        ..writeln(_prose(note.body))
+        ..writeln(_prose(note))
         ..writeln();
     }
 
@@ -70,7 +70,15 @@ String _quote(String text) => text
     .where((String line) => line.isNotEmpty)
     .join(' / ');
 
-String _prose(String text) => text.trim().isEmpty ? '_（没有写正文）_' : text.trim();
+/// What stands in for a remark that was never written.
+///
+/// An underlined paragraph with no remark says so, instead of claiming the
+/// reader forgot to write something.
+String _prose(Annotation note) {
+  final String text = note.body.trim();
+  if (text.isNotEmpty) return text;
+  return note.highlighted ? '_（仅划线）_' : '_（没有写正文）_';
+}
 
 String _timestamp(DateTime value) {
   String two(int number) => number.toString().padLeft(2, '0');

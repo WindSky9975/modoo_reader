@@ -2610,6 +2610,17 @@ class $AnnotationsTable extends Annotations with TableInfo<$AnnotationsTable, An
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _highlightedMeta = const VerificationMeta('highlighted');
+  @override
+  late final GeneratedColumn<bool> highlighted = GeneratedColumn<bool>(
+    'highlighted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("highlighted" IN (0, 1))'),
+    defaultValue: const Constant<bool>(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2620,6 +2631,7 @@ class $AnnotationsTable extends Annotations with TableInfo<$AnnotationsTable, An
     excerpt,
     body,
     createdAt,
+    highlighted,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2683,6 +2695,12 @@ class $AnnotationsTable extends Annotations with TableInfo<$AnnotationsTable, An
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('highlighted')) {
+      context.handle(
+        _highlightedMeta,
+        highlighted.isAcceptableOrUnknown(data['highlighted']!, _highlightedMeta),
+      );
+    }
     return context;
   }
 
@@ -2722,6 +2740,10 @@ class $AnnotationsTable extends Annotations with TableInfo<$AnnotationsTable, An
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      highlighted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}highlighted'],
+      )!,
     );
   }
 
@@ -2740,6 +2762,9 @@ class AnnotationRow extends DataClass implements Insertable<AnnotationRow> {
   final String excerpt;
   final String body;
   final DateTime createdAt;
+
+  /// True when the paragraph is also underlined; old rows read as false.
+  final bool highlighted;
   const AnnotationRow({
     required this.id,
     required this.bookId,
@@ -2749,6 +2774,7 @@ class AnnotationRow extends DataClass implements Insertable<AnnotationRow> {
     required this.excerpt,
     required this.body,
     required this.createdAt,
+    required this.highlighted,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2761,6 +2787,7 @@ class AnnotationRow extends DataClass implements Insertable<AnnotationRow> {
     map['excerpt'] = Variable<String>(excerpt);
     map['body'] = Variable<String>(body);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['highlighted'] = Variable<bool>(highlighted);
     return map;
   }
 
@@ -2774,6 +2801,7 @@ class AnnotationRow extends DataClass implements Insertable<AnnotationRow> {
       excerpt: Value(excerpt),
       body: Value(body),
       createdAt: Value(createdAt),
+      highlighted: Value(highlighted),
     );
   }
 
@@ -2788,6 +2816,7 @@ class AnnotationRow extends DataClass implements Insertable<AnnotationRow> {
       excerpt: serializer.fromJson<String>(json['excerpt']),
       body: serializer.fromJson<String>(json['body']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      highlighted: serializer.fromJson<bool>(json['highlighted']),
     );
   }
   @override
@@ -2802,6 +2831,7 @@ class AnnotationRow extends DataClass implements Insertable<AnnotationRow> {
       'excerpt': serializer.toJson<String>(excerpt),
       'body': serializer.toJson<String>(body),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'highlighted': serializer.toJson<bool>(highlighted),
     };
   }
 
@@ -2814,6 +2844,7 @@ class AnnotationRow extends DataClass implements Insertable<AnnotationRow> {
     String? excerpt,
     String? body,
     DateTime? createdAt,
+    bool? highlighted,
   }) => AnnotationRow(
     id: id ?? this.id,
     bookId: bookId ?? this.bookId,
@@ -2823,6 +2854,7 @@ class AnnotationRow extends DataClass implements Insertable<AnnotationRow> {
     excerpt: excerpt ?? this.excerpt,
     body: body ?? this.body,
     createdAt: createdAt ?? this.createdAt,
+    highlighted: highlighted ?? this.highlighted,
   );
   AnnotationRow copyWithCompanion(AnnotationsCompanion data) {
     return AnnotationRow(
@@ -2834,6 +2866,7 @@ class AnnotationRow extends DataClass implements Insertable<AnnotationRow> {
       excerpt: data.excerpt.present ? data.excerpt.value : this.excerpt,
       body: data.body.present ? data.body.value : this.body,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      highlighted: data.highlighted.present ? data.highlighted.value : this.highlighted,
     );
   }
 
@@ -2847,14 +2880,24 @@ class AnnotationRow extends DataClass implements Insertable<AnnotationRow> {
           ..write('endOffset: $endOffset, ')
           ..write('excerpt: $excerpt, ')
           ..write('body: $body, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('highlighted: $highlighted')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, bookId, chapterIndex, startOffset, endOffset, excerpt, body, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    bookId,
+    chapterIndex,
+    startOffset,
+    endOffset,
+    excerpt,
+    body,
+    createdAt,
+    highlighted,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2866,7 +2909,8 @@ class AnnotationRow extends DataClass implements Insertable<AnnotationRow> {
           other.endOffset == this.endOffset &&
           other.excerpt == this.excerpt &&
           other.body == this.body &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.highlighted == this.highlighted);
 }
 
 class AnnotationsCompanion extends UpdateCompanion<AnnotationRow> {
@@ -2878,6 +2922,7 @@ class AnnotationsCompanion extends UpdateCompanion<AnnotationRow> {
   final Value<String> excerpt;
   final Value<String> body;
   final Value<DateTime> createdAt;
+  final Value<bool> highlighted;
   const AnnotationsCompanion({
     this.id = const Value.absent(),
     this.bookId = const Value.absent(),
@@ -2887,6 +2932,7 @@ class AnnotationsCompanion extends UpdateCompanion<AnnotationRow> {
     this.excerpt = const Value.absent(),
     this.body = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.highlighted = const Value.absent(),
   });
   AnnotationsCompanion.insert({
     this.id = const Value.absent(),
@@ -2897,6 +2943,7 @@ class AnnotationsCompanion extends UpdateCompanion<AnnotationRow> {
     required String excerpt,
     required String body,
     required DateTime createdAt,
+    this.highlighted = const Value.absent(),
   }) : bookId = Value(bookId),
        chapterIndex = Value(chapterIndex),
        startOffset = Value(startOffset),
@@ -2913,6 +2960,7 @@ class AnnotationsCompanion extends UpdateCompanion<AnnotationRow> {
     Expression<String>? excerpt,
     Expression<String>? body,
     Expression<DateTime>? createdAt,
+    Expression<bool>? highlighted,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2923,6 +2971,7 @@ class AnnotationsCompanion extends UpdateCompanion<AnnotationRow> {
       if (excerpt != null) 'excerpt': excerpt,
       if (body != null) 'body': body,
       if (createdAt != null) 'created_at': createdAt,
+      if (highlighted != null) 'highlighted': highlighted,
     });
   }
 
@@ -2935,6 +2984,7 @@ class AnnotationsCompanion extends UpdateCompanion<AnnotationRow> {
     Value<String>? excerpt,
     Value<String>? body,
     Value<DateTime>? createdAt,
+    Value<bool>? highlighted,
   }) {
     return AnnotationsCompanion(
       id: id ?? this.id,
@@ -2945,6 +2995,7 @@ class AnnotationsCompanion extends UpdateCompanion<AnnotationRow> {
       excerpt: excerpt ?? this.excerpt,
       body: body ?? this.body,
       createdAt: createdAt ?? this.createdAt,
+      highlighted: highlighted ?? this.highlighted,
     );
   }
 
@@ -2975,6 +3026,9 @@ class AnnotationsCompanion extends UpdateCompanion<AnnotationRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (highlighted.present) {
+      map['highlighted'] = Variable<bool>(highlighted.value);
+    }
     return map;
   }
 
@@ -2988,7 +3042,8 @@ class AnnotationsCompanion extends UpdateCompanion<AnnotationRow> {
           ..write('endOffset: $endOffset, ')
           ..write('excerpt: $excerpt, ')
           ..write('body: $body, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('highlighted: $highlighted')
           ..write(')'))
         .toString();
   }
@@ -5340,6 +5395,7 @@ typedef $$AnnotationsTableCreateCompanionBuilder =
       required String excerpt,
       required String body,
       required DateTime createdAt,
+      Value<bool> highlighted,
     });
 typedef $$AnnotationsTableUpdateCompanionBuilder =
     AnnotationsCompanion Function({
@@ -5351,6 +5407,7 @@ typedef $$AnnotationsTableUpdateCompanionBuilder =
       Value<String> excerpt,
       Value<String> body,
       Value<DateTime> createdAt,
+      Value<bool> highlighted,
     });
 
 final class $$AnnotationsTableReferences
@@ -5402,6 +5459,9 @@ class $$AnnotationsTableFilterComposer extends Composer<_$AppDatabase, $Annotati
   ColumnFilters<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => ColumnFilters(column));
 
+  ColumnFilters<bool> get highlighted =>
+      $composableBuilder(column: $table.highlighted, builder: (column) => ColumnFilters(column));
+
   $$BooksTableFilterComposer get bookId {
     final $$BooksTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -5450,6 +5510,9 @@ class $$AnnotationsTableOrderingComposer extends Composer<_$AppDatabase, $Annota
   ColumnOrderings<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<bool> get highlighted =>
+      $composableBuilder(column: $table.highlighted, builder: (column) => ColumnOrderings(column));
+
   $$BooksTableOrderingComposer get bookId {
     final $$BooksTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -5496,6 +5559,9 @@ class $$AnnotationsTableAnnotationComposer extends Composer<_$AppDatabase, $Anno
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get highlighted =>
+      $composableBuilder(column: $table.highlighted, builder: (column) => column);
 
   $$BooksTableAnnotationComposer get bookId {
     final $$BooksTableAnnotationComposer composer = $composerBuilder(
@@ -5550,6 +5616,7 @@ class $$AnnotationsTableTableManager
                 Value<String> excerpt = const Value.absent(),
                 Value<String> body = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<bool> highlighted = const Value.absent(),
               }) => AnnotationsCompanion(
                 id: id,
                 bookId: bookId,
@@ -5559,6 +5626,7 @@ class $$AnnotationsTableTableManager
                 excerpt: excerpt,
                 body: body,
                 createdAt: createdAt,
+                highlighted: highlighted,
               ),
           createCompanionCallback:
               ({
@@ -5570,6 +5638,7 @@ class $$AnnotationsTableTableManager
                 required String excerpt,
                 required String body,
                 required DateTime createdAt,
+                Value<bool> highlighted = const Value.absent(),
               }) => AnnotationsCompanion.insert(
                 id: id,
                 bookId: bookId,
@@ -5579,6 +5648,7 @@ class $$AnnotationsTableTableManager
                 excerpt: excerpt,
                 body: body,
                 createdAt: createdAt,
+                highlighted: highlighted,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), $$AnnotationsTableReferences(db, table, e)))

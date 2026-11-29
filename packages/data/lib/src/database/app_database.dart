@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -31,7 +31,7 @@ class AppDatabase extends _$AppDatabase {
   /// Opens (or creates) the database file at [path].
   ///
   /// Runs on a background isolate: the first query must never block the frame
-  /// that shows the shelf (CODE_STYLE §11.1).
+  /// that shows the shelf (CODE_STYLE 搂11.1).
   factory AppDatabase.openAt(String path) =>
       AppDatabase(NativeDatabase.createInBackground(File(path)));
 
@@ -39,7 +39,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.memory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -62,6 +62,11 @@ class AppDatabase extends _$AppDatabase {
       // v5: reading sessions for the statistics screen (M2).
       if (from < 5) {
         await migrator.createTable(readingSessions);
+      }
+      // v6: annotations gain a highlight flag so a paragraph can be underlined
+      // without a written remark. Existing rows read as false.
+      if (from < 6) {
+        await migrator.addColumn(annotations, annotations.highlighted);
       }
     },
     beforeOpen: (OpeningDetails details) async {

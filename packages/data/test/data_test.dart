@@ -17,8 +17,8 @@ void main() {
 
   tearDown(() => db.close());
 
-  test('schema v5 creates the eight tables', () async {
-    expect(db.schemaVersion, 5);
+  test('schema v6 creates the eight tables', () async {
+    expect(db.schemaVersion, 6);
     final names = await db
         .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
         .map((row) => row.read<String>('name'))
@@ -340,6 +340,21 @@ void main() {
     expect(listed.single.endOffset, 88);
   });
 
+  test('a paragraph can be underlined and keep its remark', () async {
+    final annotations = DriftAnnotationRepository(db);
+    final bookId = await books.insert(_book());
+    await annotations.add(_annotation(bookId, startOffset: 10, endOffset: 80, body: '想法'));
+
+    await annotations.add(
+      _annotation(bookId, startOffset: 10, endOffset: 80, body: '想法', highlighted: true),
+    );
+
+    final listed = await annotations.watchForBook(bookId).first;
+    expect(listed, hasLength(1));
+    expect(listed.single.highlighted, isTrue);
+    expect(listed.single.body, '想法');
+  });
+
   test('reading sessions are appended and read back in order', () async {
     final stats = DriftStatsRepository(db);
     final bookId = await books.insert(_book());
@@ -406,6 +421,7 @@ Annotation _annotation(
   int endOffset = 20,
   String excerpt = '被批注的段落',
   String body = '',
+  bool highlighted = false,
 }) => Annotation(
   id: 0,
   bookId: bookId,
@@ -415,4 +431,5 @@ Annotation _annotation(
   excerpt: excerpt,
   body: body,
   createdAt: DateTime.utc(2026, 10, 31),
+  highlighted: highlighted,
 );

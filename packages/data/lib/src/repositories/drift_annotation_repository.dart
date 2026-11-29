@@ -39,6 +39,7 @@ final class DriftAnnotationRepository implements AnnotationRepository {
             excerpt: annotation.excerpt,
             body: annotation.body,
             createdAt: annotation.createdAt,
+            highlighted: Value<bool>(annotation.highlighted),
           ),
           onConflict: DoUpdate(
             (Annotations old) => AnnotationsCompanion(
@@ -46,6 +47,7 @@ final class DriftAnnotationRepository implements AnnotationRepository {
               excerpt: Value<String>(annotation.excerpt),
               body: Value<String>(annotation.body),
               createdAt: Value<DateTime>(annotation.createdAt),
+              highlighted: Value<bool>(annotation.highlighted),
             ),
             target: <Column<Object>>[
               _db.annotations.bookId,
@@ -79,5 +81,6 @@ final class DriftAnnotationRepository implements AnnotationRepository {
     excerpt: row.excerpt,
     body: row.body,
     createdAt: row.createdAt,
+    highlighted: row.highlighted,
   );
 }

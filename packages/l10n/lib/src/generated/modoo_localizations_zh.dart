@@ -309,6 +309,9 @@ class ModooLocalizationsZh extends ModooLocalizations {
   String get editAnnotation => '编辑批注';
 
   @override
+  String get highlightParagraph => '划线';
+
+  @override
   String paragraphNumber(int index) {
     return '第 $index 段';
   }

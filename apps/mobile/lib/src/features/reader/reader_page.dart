@@ -585,13 +585,28 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     // Opaque: in cover mode this page slides across the one underneath, and a
     // transparent sheet would show both texts at once.
     final bool screenReader = SemanticsBinding.instance.semanticsEnabled;
-    final Widget pageText = Text(
-      text.substring(from, to).trim(),
-      // Same style and alignment the paginator measured with, otherwise page
-      // breaks drift from the glyphs.
-      style: readerTextStyle(spec),
-      textAlign: readerTextAlign(spec),
-    );
+    final String rawPage = text.substring(from, to);
+    final String pageBody = rawPage.trim();
+    // `trim()` moves the start, so highlighted offsets are rebased on it.
+    final int bodyStart = from + (rawPage.length - rawPage.trimLeft().length);
+    final List<Annotation> highlights = <Annotation>[
+      for (final Annotation note
+          in ref.watch(annotationsProvider(widget.bookId)).value ?? const <Annotation>[])
+        if (note.highlighted && note.chapterIndex == _chapterIndex) note,
+    ];
+    final Widget pageText = highlights.isEmpty
+        ? Text(
+            pageBody,
+            // Same style and alignment the paginator measured with, otherwise
+            // page breaks drift from the glyphs.
+            style: readerTextStyle(spec),
+            textAlign: readerTextAlign(spec),
+          )
+        : Text.rich(
+            _highlightedBody(pageBody, bodyStart, highlights),
+            style: readerTextStyle(spec),
+            textAlign: readerTextAlign(spec),
+          );
     final Widget body = ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: Padding(
@@ -718,6 +733,71 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     return paragraphs;
   }
 
+  /// Toggles the underline for one paragraph.
+  ///
+  /// The unique key is `(bookId, chapterIndex, startOffset)`, so a paragraph has
+  /// at most one row: underlining an unmarked paragraph inserts one, and
+  /// underlining a paragraph that already carries a remark flips the flag
+  /// instead of creating a second row.
+  Future<void> _toggleHighlight({
+    required int start,
+    required int end,
+    required String excerpt,
+    Annotation? existing,
+  }) async {
+    final AnnotationRepository repository = ref.read(annotationRepositoryProvider);
+    if (existing == null) {
+      await repository.add(
+        Annotation(
+          id: 0,
+          bookId: widget.bookId,
+          chapterIndex: _chapterIndex,
+          startOffset: start,
+          endOffset: end,
+          excerpt: excerpt,
+          body: '',
+          createdAt: DateTime.now().toUtc(),
+          highlighted: true,
+        ),
+      );
+      return;
+    }
+    // A bare underline has nothing else to keep, so switching it off deletes it.
+    if (existing.body.isEmpty && existing.highlighted) {
+      await repository.delete(existing.id);
+      return;
+    }
+    await repository.add(existing.copyWith(highlighted: !existing.highlighted));
+  }
+
+  /// Splits the page into runs so underlined paragraphs get a tinted background.  ///
+  /// A [TextSpan] tree is used instead of a [WidgetSpan] per paragraph because
+  /// spans keep the glyph run identical to what the paginator measured.
+  TextSpan _highlightedBody(String body, int bodyStart, List<Annotation> highlights) {
+    final Color tint = Theme.of(context).colorScheme.primary.withValues(alpha: 0.16);
+    final List<InlineSpan> spans = <InlineSpan>[];
+    int cursor = 0;
+    for (final Annotation note in highlights) {
+      final int from = (note.startOffset - bodyStart).clamp(0, body.length);
+      final int to = (note.endOffset - bodyStart).clamp(0, body.length);
+      if (to <= cursor || from >= body.length) continue;
+      if (from > cursor) {
+        spans.add(TextSpan(text: body.substring(cursor, from)));
+      }
+      spans.add(
+        TextSpan(
+          text: body.substring(from, to),
+          style: TextStyle(backgroundColor: tint),
+        ),
+      );
+      cursor = to;
+    }
+    if (cursor < body.length) {
+      spans.add(TextSpan(text: body.substring(cursor)));
+    }
+    return TextSpan(children: spans);
+  }
+
   Future<void> _writeAnnotation({
     required int start,
     required int end,
@@ -796,10 +876,40 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
                             ),
                             subtitle: note == null
                                 ? Text(context.l10n.annotationHint)
-                                : Text('${note.body} · ${context.l10n.editAnnotation}'),
-                            trailing: Icon(
-                              note == null ? Icons.edit_note : Icons.mode_comment,
-                              color: note == null ? null : Theme.of(context).colorScheme.primary,
+                                : Text(
+                                    note.body.isEmpty
+                                        ? context.l10n.annotationHint
+                                        : '${note.body} · ${context.l10n.editAnnotation}',
+                                  ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                IconButton(
+                                  tooltip: context.l10n.highlightParagraph,
+                                  icon: Icon(
+                                    (note?.highlighted ?? false)
+                                        ? Icons.format_color_fill
+                                        : Icons.format_color_fill_outlined,
+                                  ),
+                                  color: (note?.highlighted ?? false)
+                                      ? Theme.of(context).colorScheme.primary
+                                      : null,
+                                  onPressed: () => unawaited(
+                                    _toggleHighlight(
+                                      start: paragraph.start,
+                                      end: paragraph.end,
+                                      excerpt: paragraph.text,
+                                      existing: note,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  note == null ? Icons.edit_note : Icons.mode_comment,
+                                  color: note == null
+                                      ? null
+                                      : Theme.of(context).colorScheme.primary,
+                                ),
+                              ],
                             ),
                             onTap: () {
                               Navigator.of(sheetContext).pop();

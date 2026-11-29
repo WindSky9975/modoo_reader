@@ -5,17 +5,22 @@ import 'package:modoo_reader/src/features/reader/notes_markdown.dart';
 void main() {
   final DateTime now = DateTime(2026, 11, 29, 18, 5);
 
-  Annotation note({int chapterIndex = 0, String excerpt = '他站在门口。', String body = '这里有点突然。'}) =>
-      Annotation(
-        id: 1,
-        bookId: 7,
-        chapterIndex: chapterIndex,
-        startOffset: 10,
-        endOffset: 16,
-        excerpt: excerpt,
-        body: body,
-        createdAt: now,
-      );
+  Annotation note({
+    int chapterIndex = 0,
+    String excerpt = '他站在门口。',
+    String body = '这里有点突然。',
+    bool highlighted = false,
+  }) => Annotation(
+    id: 1,
+    bookId: 7,
+    chapterIndex: chapterIndex,
+    startOffset: 10,
+    endOffset: 16,
+    excerpt: excerpt,
+    body: body,
+    createdAt: now,
+    highlighted: highlighted,
+  );
 
   Bookmark mark({int chapterIndex = 1, String excerpt = '风从北面吹来。', String? note}) => Bookmark(
     id: 2,
@@ -71,6 +76,19 @@ void main() {
 
     expect(markdown, contains('这本书还没有批注或书签。'));
     expect(markdown, isNot(contains('## ')));
+  });
+
+  test('marks an underlined paragraph that has no remark', () {
+    final String markdown = buildNotesMarkdown(
+      bookTitle: '书',
+      annotations: <Annotation>[note(body: '', highlighted: true)],
+      bookmarks: const <Bookmark>[],
+      chapterTitle: (int index) => '第一章',
+      now: now,
+    );
+
+    expect(markdown, contains('_（仅划线）_'));
+    expect(markdown, isNot(contains('_（没有写正文）_')));
   });
 
   test('falls back to a generated chapter heading', () {

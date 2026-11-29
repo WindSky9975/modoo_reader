@@ -131,6 +131,7 @@
   "annotationDeleted": "Note deleted",
   "noAnnotations": "No notes yet",
   "editAnnotation": "Edit note",
+  "highlightParagraph": "Highlight",
   "paragraphNumber": "Paragraph {index}",
   "@paragraphNumber": {
     "placeholders": {

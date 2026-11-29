@@ -317,6 +317,9 @@ class ModooLocalizationsEn extends ModooLocalizations {
   String get editAnnotation => 'Edit note';
 
   @override
+  String get highlightParagraph => 'Highlight';
+
+  @override
   String paragraphNumber(int index) {
     return 'Paragraph $index';
   }
