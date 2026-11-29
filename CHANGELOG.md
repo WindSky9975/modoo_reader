@@ -10,6 +10,19 @@
 
 ## [Unreleased]
 
+_暂无改动。_
+
+## [0.1.0] - 2026-11-29
+
+首个可安装版本。从骨架一路做到「导入 → 排版 → 标注 → 听书 → 同步」的完整闭环，
+Android 真机逐项验证；桌面端因本机缺 VS C++ 工具链未构建。
+
+发布工程：`version: 0.1.0+1`；release 构建开启 R8 压缩与资源收缩；签名走
+`apps/mobile/android/key.properties`（缺失时退回 debug 签名并允许冒烟构建）；
+`.github/workflows/release.yml` 在推送 `v*` 标签时校验版本号、跑全量检查、构建按 ABI
+拆分的 APK（arm64 21.1 MB / armeabi-v7a 18.9 MB / x86_64 22.5 MB，预算 25 MB）并发布 Release。
+流程写在 [docs/RELEASING.md](docs/RELEASING.md)。
+
 ### Fixed
 
 - **排版设置重启后丢失**：`DriftSettingsRepository` 的 JSON 只读写字号/行距/主题/翻页四项，
@@ -312,11 +325,17 @@
 
 ### Known limitations
 
-- 全书搜索在 UI isolate 上同步扫描：几 MB 的 TXT 会有可感知卡顿（大书应挪到 isolate，见 M3）。
+- 全书搜索在 UI isolate 上同步扫描：几 MB 的 TXT 会有可感知卡顿（大书应挪到 isolate，见 M3 之后）。
 - 段首缩进尚未开放：它需要分页引擎在段首留白，属分页核心区，单独排期；其余排版项（字体、段距、
   页边距、对齐）已可调。
+- 避头尾只做到**页级**：页面第一行不会是闭合标点，但行中间的换行仍可能以标点开头——
+  彻底解决要改成按行渲染（行首悬挂）或 word-joiner 预处理 + 偏移映射。
+- 划线是**段落粒度**：Flutter 3.44 的 `SelectableRegionState` 没有公开 `getSelectedContent()`，
+  拿不到任意选区的文本。
 - 预分页只预排**下一章**，且要等翻页停止 700ms；快速连翻仍可能看到一次加载。
 - TXT 仅支持 UTF-8 / UTF-16 / GBK(GB2312 范围)；GB18030 四字节区与 Big5 尚未覆盖。
+- 同步以**书名**为键：同名书共用一条进度；密码明文存在应用库（尚未进 keystore）。
+- 听书只有前台朗读，没有音色选择、定时关闭、后台播放与锁屏控制。
 - 书架不支持重命名、自定义封面、排序自定义；回收站没有「保留 30 天自动清理」。
-- 数据库 schema v5 尚未发布，`v0.1.0` 之前仍可调整；一旦发布，迁移即冻结。
-- 数据备份/恢复、TTS 听书、书源引擎、WebDAV 同步、划线导出、无障碍与桌面端尚未实现。
+- 桌面端未构建（本机缺 VS C++ 工具链）；Web 端未做。
+- 数据库 schema v6（`annotations.highlighted`）随本版冻结。

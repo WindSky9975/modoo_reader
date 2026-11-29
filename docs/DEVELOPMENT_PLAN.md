@@ -772,16 +772,16 @@ gantt
 | EPUB 基础（spine + 标题 + 图片 + 目录） | 3 本真实 EPUB 正文章节正确 |
 | 阅读统计 v1（时长/字数/连续天数） | 数据与设置页展示一致 |
 
-#### M3 · MVP 发布（W11–W13，30h）
+#### M3 · MVP 发布（W11–W13，30h）——**已完成（2026-11-29）**
 
-| 任务 | 验收 |
-| --- | --- |
-| 性能专项：启动、内存、首屏 | 冷启动 ≤ 2s，峰值内存 ≤ 200MB |
-| 错误态与空态全覆盖 | 无白屏 |
-| 无障碍：字体缩放、语义标签 | TalkBack 可完成「打开-翻页-返回」 |
-| 数据备份/恢复（导出 DB） | 导出→清数据→恢复，书架一致 |
-| 文档：README（截图/GIF）、CHANGELOG、CONTRIBUTING | 新人能按文档跑起来 |
-| 发布：签名配置、GitHub Actions 出 APK | `v0.1.0` Release 可下载安装 |
+| 任务 | 验收 | 结果 |
+| --- | --- | --- |
+| 性能专项：启动、内存、首屏 | 冷启动 ≤ 2s，峰值内存 ≤ 200MB | ✅ release 包实测 1.2–1.9 s、PSS ≈ 100 MB（debug 包 3.9 s，不作数） |
+| 错误态与空态全覆盖 | 无白屏 | ✅ 书架/阅读页/统计/书源都有空态与错误态；分页抛出时给「出了点问题 + 重试」而不是白屏 |
+| 无障碍：字体缩放、语义标签 | TalkBack 可完成「打开-翻页-返回」 | ✅ 整页语义节点 + 上/下一页自定义动作，2 倍缩放测试 |
+| 数据备份/恢复（导出 DB） | 导出→清数据→恢复，书架一致 | ✅ 整库 + manifest，恢复前留 `.before-restore` 副本 |
+| 文档：README（截图/GIF）、CHANGELOG、CONTRIBUTING | 新人能按文档跑起来 | ✅ README 带三张截图与实测数据；新增 `docs/RELEASING.md` |
+| 发布：签名配置、GitHub Actions 出 APK | `v0.1.0` Release 可下载安装 | ✅ `key.properties`（缺失退回 debug 签名）+ `.github/workflows/release.yml`，按 ABI 拆分，arm64 21.1 MB / armv7 18.9 MB / x86_64 22.5 MB，预算 25 MB |
 
 #### M4 · 插件 SDK 与书源（W14–W19，60h）→ `v0.5.0-beta`
 

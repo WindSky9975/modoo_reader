@@ -1,0 +1,141 @@
+name: Release
+
+# Cuts a GitHub Release with a signed APK whenever a tag like v0.1.0 is pushed.
+# The tag is the source of truth for the version: this workflow refuses to build
+# if the tag and apps/mobile/pubspec.yaml disagree.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build, without the leading v (for example 0.1.0)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.4
+          channel: stable
+          cache: true
+
+      - name: Read the version from the tag or the manual input
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            version="${{ inputs.version }}"
+          else
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Refuse to ship when the tag and pubspec disagree
+        run: |
+          declared="$(grep -m1 '^version:' apps/mobile/pubspec.yaml | sed -E 's/^version: *//; s/\+.*$//')"
+          if [ "$declared" != "${{ steps.version.outputs.version }}" ]; then
+            echo "::error::tag ${{ steps.version.outputs.version }} does not match pubspec version $declared"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate code
+        run: dart run tool/tasks.dart gen
+
+      - name: Verify
+        run: |
+          dart run tool/tasks.dart format:check
+          dart run tool/tasks.dart analyze
+          dart run tool/tasks.dart test
+
+      # The keystore is optional. Without the four secrets the build still
+      # succeeds but is signed with the debug key, which is only good enough for
+      # a smoke test — the step below says so out loud in the release notes.
+      - name: Decode the release keystore
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set; the APK will be signed with the debug key"
+            exit 0
+          fi
+          mkdir -p keystore
+          echo "$KEYSTORE_BASE64" | base64 -d > keystore/modoo-release.jks
+          ls -l keystore
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Write key.properties
+        if: steps.keystore.outputs.signed == 'true'
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cat > apps/mobile/android/key.properties <<EOF
+          storeFile=../../keystore/modoo-release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+
+      - name: Build the release APKs
+        run: |
+          flutter build apk --release --split-per-abi
+          ls -lh apps/mobile/build/app/outputs/flutter-apk/
+
+      - name: Report the size budget
+        run: |
+          failed=0
+          for apk in apps/mobile/build/app/outputs/flutter-apk/*-release.apk; do
+            bytes=$(stat -c%s "$apk")
+            mb=$((bytes / 1000 / 1000))
+            name=$(basename "$apk")
+            echo "- $name: ${mb} MB (budget: 25 MB)" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$mb" -gt 25 ]; then
+              echo "::error::$name grew past the 25 MB budget"
+              failed=1
+            fi
+          done
+          exit "$failed"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modoo_reader-${{ steps.version.outputs.version }}-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/*-release.apk
+
+      - name: Create the release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: modoo_reader ${{ steps.version.outputs.version }}
+          tag_name: v${{ steps.version.outputs.version }}
+          generate_release_notes: true
+          body: |
+            Android 7.0+ 安装包，按 CPU 架构拆分：
+
+            | 文件 | 适用设备 |
+            | --- | --- |
+            | `app-arm64-v8a-release.apk` | 绝大多数手机（推荐） |
+            | `app-armeabi-v7a-release.apk` | 老机型 |
+            | `app-x86_64-release.apk` | 模拟器 |
+
+            `adb install -r app-arm64-v8a-release.apk`
+
+            ${{ steps.keystore.outputs.signed == 'true' && '署名：正式签名构建。' || '⚠️ 本包用 debug 密钥签名，仅供试用，不作为正式分发版本。' }}
+          files: apps/mobile/build/app/outputs/flutter-apk/*-release.apk
