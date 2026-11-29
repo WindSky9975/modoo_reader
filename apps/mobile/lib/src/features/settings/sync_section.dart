@@ -9,6 +9,7 @@ import '../../providers/app_providers.dart';
 import 'annotation_sync_store.dart';
 import 'bookmark_sync_store.dart';
 import 'progress_sync_store.dart';
+import 'settings_sync_store.dart';
 
 /// WebDAV form plus the one button that actually syncs.
 ///
@@ -143,6 +144,13 @@ class _SyncSectionState extends ConsumerState<SyncSection> {
           ),
           deviceId: ref.read(deviceIdProvider),
         ).sync();
+        // Settings last: a pulled layout should not be measured against, or
+        // overwritten by, the settings this round started with.
+        final SettingsSyncResult settings = await SettingsSync(
+          client: client,
+          store: RepositorySettingsStore(ref.read(settingsRepositoryProvider)),
+          deviceId: ref.read(deviceIdProvider),
+        ).sync();
         // gen-l10n emits placeholders in alphabetical order, so this reads
         // (downloaded, revision, uploaded) even though the ARB lists them in
         // a different order. Keep the call in sync with the generated getter.
@@ -152,7 +160,15 @@ class _SyncSectionState extends ConsumerState<SyncSection> {
           if (marks.downloaded > 0) strings.syncBookmarksDown(marks.downloaded),
           if (notes.uploaded > 0) strings.syncNotesUp(notes.uploaded),
           if (notes.downloaded > 0) strings.syncNotesDown(notes.downloaded),
+          if (settings.pulled) strings.syncSettingsIn,
+          if (settings.pushed) strings.syncSettingsOut,
         ].join(' ');
+        if (settings.pulled) {
+          // The pulled layout is in SQLite now, but the reader holds an
+          // in-memory copy read at launch; reloading makes the new typography
+          // visible without asking the user to restart.
+          await ref.read(readerSettingsControllerProvider.notifier).reload();
+        }
         if (mounted) setState(() => _status = summary);
         messenger.showSnackBar(SnackBar(content: Text(summary)));
       } finally {

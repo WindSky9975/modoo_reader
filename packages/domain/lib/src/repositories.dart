@@ -107,6 +107,15 @@ abstract interface class SettingsRepository {
   Future<ReaderSettings> read();
 
   Future<void> save(ReaderSettings settings);
+
+  /// The stored JSON as-is, for syncing.
+  ///
+  /// The sync layer ships this map to the server untouched so fields written by
+  /// a newer build survive a round trip through this one.
+  Future<Map<String, Object?>?> readRaw();
+
+  /// Replaces the stored JSON wholesale (used when the server wins a round).
+  Future<void> saveRaw(Map<String, Object?> values);
 }
 
 /// The reader's own paragraph notes ("段评" without the social part).

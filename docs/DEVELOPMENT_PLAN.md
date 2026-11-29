@@ -132,7 +132,7 @@
 | 听书 | TTS 朗读、断句优化、语速/音色、定时关闭 | P1 | M4 | 系统 TTS + 插件化引擎 |
 | 听书 | 后台播放、锁屏控制、耳机线控 | P1 | M4 | `audio_service` 或自建 |
 | 统计 | 阅读时长、字数、连续天数、目标 | P1 | M2 | 番茄式数据面板 |
-| 同步 | WebDAV 同步进度/书签/笔记/设置 | P1 | M5 | 冲突合并见 §3.8。**进度、书签、批注已可同步**：设置页填服务器/账号/密码 → 「立即同步」一轮跑三段（`ProgressSync` 按书名、`BookmarkSync` 按 `书名#章#偏移`、`AnnotationSync` 按 `书名#章#段落起点`，都是并集合并、无变化不写远端），真机对着本机 WebDAV 服务验证过上传与拉取；**未做**：设置同步、远端删除语义、密码进 keystore |
+| 同步 | WebDAV 同步进度/书签/笔记/设置 | P1 | M5 | 冲突合并见 §3.8。**进度、书签、批注已可同步**：设置页填服务器/账号/密码 → 「立即同步」一轮跑四段（`ProgressSync` 按书名、`BookmarkSync` 按 `书名#章#偏移`、`AnnotationSync` 按 `书名#章#段落起点`，都是并集合并、无变化不写远端；`SettingsSync` 走共享的 `settings.json`，按 `_updatedAt` 判胜负、相同就不写），真机对着本机 WebDAV 服务验证过上传与拉取，设置拉到后无需重启即生效；**未做**：远端删除语义、密码进 keystore |
 | 同步 | 可选端到端加密 | P2 | M6 | |
 | 书源 | 规则导入（JSON/URL）、校验、启用/禁用 | P1 | M4 | **已完成**：设置页「书源」FAB 二选一（粘贴 JSON / 从 URL 拉取），按 `id` 去重追加；规则存 `app_settings['source_rules']` 原始 JSON（data 包不依赖引擎模型），开关只翻原始 JSON 的 `enabled` 字段，未知字段得以保留；停用的源不显示试抓入口；URL 只允许 http(s)（`parseRuleUrl`，防 `file:`/`javascript:`） |
 | 书源 | 搜索、详情、目录、正文抓取 | P1 | M4 | **已完成**：`RuleBookSource`（`@css:`/`@regex:`/`@json:` + URL 模板 + 私有网段拒绝 + 8MB 上限），17 个单测；app 内「试抓」已在本机占位站端到端验证（debug 版才允许 loopback，见 `allowPrivateHosts`） |

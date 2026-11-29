@@ -202,6 +202,8 @@
   "syncBookmarksDown": "{count} bookmarks received",
   "syncNotesUp": "{count} notes sent",
   "syncNotesDown": "{count} notes received",
+  "syncSettingsOut": "Layout settings sent",
+  "syncSettingsIn": "Layout settings taken from another device",
   "syncFailed": "Sync failed: {reason}",
   "sourcesSection": "Sources",
   "sourcesTitle": "Sources",

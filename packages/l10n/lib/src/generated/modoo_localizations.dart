@@ -856,6 +856,18 @@ abstract class ModooLocalizations {
   /// **'批注下载 {count} 条'**
   String syncNotesDown(Object count);
 
+  /// No description provided for @syncSettingsOut.
+  ///
+  /// In zh, this message translates to:
+  /// **'排版设置已上传'**
+  String get syncSettingsOut;
+
+  /// No description provided for @syncSettingsIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'排版设置已更新为其他设备的'**
+  String get syncSettingsIn;
+
   /// No description provided for @syncFailed.
   ///
   /// In zh, this message translates to:

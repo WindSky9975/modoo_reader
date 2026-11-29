@@ -433,6 +433,12 @@ class ModooLocalizationsZh extends ModooLocalizations {
   }
 
   @override
+  String get syncSettingsOut => '排版设置已上传';
+
+  @override
+  String get syncSettingsIn => '排版设置已更新为其他设备的';
+
+  @override
   String syncFailed(Object reason) {
     return '同步失败：$reason';
   }

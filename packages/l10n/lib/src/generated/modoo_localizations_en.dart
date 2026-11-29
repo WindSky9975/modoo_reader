@@ -444,6 +444,12 @@ class ModooLocalizationsEn extends ModooLocalizations {
   }
 
   @override
+  String get syncSettingsOut => 'Layout settings sent';
+
+  @override
+  String get syncSettingsIn => 'Layout settings taken from another device';
+
+  @override
   String syncFailed(Object reason) {
     return 'Sync failed: $reason';
   }

@@ -556,6 +556,8 @@
   "syncBookmarksDown": "书签下载 {count} 条",
   "syncNotesUp": "批注上传 {count} 条",
   "syncNotesDown": "批注下载 {count} 条",
+  "syncSettingsOut": "排版设置已上传",
+  "syncSettingsIn": "排版设置已更新为其他设备的",
   "syncFailed": "同步失败：{reason}",
   "sourcesSection": "书源",
   "sourcesTitle": "书源",

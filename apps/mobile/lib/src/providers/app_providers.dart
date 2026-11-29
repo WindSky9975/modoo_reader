@@ -231,6 +231,16 @@ class ReaderSettingsController extends _$ReaderSettingsController {
 
   void setPunctuationSqueeze(bool value) => _update(state.copyWith(punctuationSqueeze: value));
 
+  /// Re-reads the stored settings, for when something else (sync) wrote them.
+  ///
+  /// `initialReaderSettingsProvider` is a value override installed at launch, so
+  /// invalidating it cannot pick up a change made after startup; the controller
+  /// has to go back to the repository itself.
+  Future<void> reload() async {
+    final ReaderSettings stored = await ref.read(settingsRepositoryProvider).read();
+    state = stored.normalized();
+  }
+
   void _update(ReaderSettings next) {
     state = next.normalized();
     unawaited(ref.read(settingsRepositoryProvider).save(state).catchError((Object _) {}));
