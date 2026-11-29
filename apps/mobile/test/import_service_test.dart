@@ -152,6 +152,24 @@ final class _FakeBooks implements BookRepository {
   }
 
   @override
+  Future<void> softDeleteMany(List<int> ids) async {
+    for (final int id in ids) {
+      all.remove(id);
+    }
+  }
+
+  @override
+  Stream<List<Book>> watchDeleted() => Stream<List<Book>>.value(const <Book>[]);
+
+  @override
+  Future<void> restore(int id) async {}
+
+  @override
+  Future<void> purge(int id) async {
+    all.remove(id);
+  }
+
+  @override
   Stream<List<Book>> watchAll() => Stream<List<Book>>.value(all.values.toList());
 }
 

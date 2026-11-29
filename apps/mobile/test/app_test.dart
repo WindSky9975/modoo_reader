@@ -71,16 +71,71 @@ void main() {
     expect(find.text('A Test Book'), findsOneWidget);
     expect(find.text('TXT · 3 chapters'), findsOneWidget);
 
+    // Long pressing a tile starts a selection; the shelf only loses the book
+    // once the selection is moved to the trash.
     await tester.longPress(find.text('A Test Book'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
-    await tester.pumpAndSettle();
-    expect(find.text('Remove this book?'), findsOneWidget);
+    expect(find.byIcon(Icons.delete_outline), findsOneWidget);
 
-    await tester.tap(find.text('Delete').last);
+    await tester.tap(find.byIcon(Icons.delete_outline));
     await tester.pumpAndSettle();
     expect(find.text('A Test Book'), findsNothing);
     expect(find.text('No books yet'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await database.close();
+  });
+
+  testWidgets('deleted books wait in the trash until they are restored', (
+    WidgetTester tester,
+  ) async {
+    final database = AppDatabase.memory();
+    final repository = DriftBookRepository(database);
+    await repository.insert(
+      Book(
+        id: 0,
+        title: 'A Test Book',
+        formatId: 'txt',
+        filePath: '/tmp/a-test-book.txt',
+        fileSizeBytes: 42,
+        addedAt: DateTime.utc(2026),
+        chapterCount: 3,
+      ),
+    );
+    await repository.softDeleteMany(<int>[1]);
+    final registry = PluginRegistry(plugins: const <ModooPlugin>[], logger: const SilentLogger());
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          pluginRegistryProvider.overrideWithValue(registry),
+          initialReaderSettingsProvider.overrideWithValue(ReaderSettings.defaults),
+          settingsRepositoryProvider.overrideWithValue(DriftSettingsRepository(database)),
+        ],
+        child: const ModooApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The shelf hides the deleted book, so the empty state is what shows up.
+    expect(find.text('No books yet'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Trash'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('A Test Book'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore'));
+    await tester.pumpAndSettle();
+
+    // Restoring empties the trash again; the book is back on the shelf.
+    expect(find.text('The trash is empty'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();

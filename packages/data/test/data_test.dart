@@ -70,6 +70,57 @@ void main() {
     expect((await books.findById(id))!.isDeleted, isTrue);
   });
 
+  test('the trash lists only deleted books and restore puts them back', () async {
+    final kept = await books.insert(_book());
+    final dropped = await books.insert(_book(title: '弃书', path: '/tmp/dropped.txt'));
+    await books.softDelete(dropped);
+
+    final trash = await books.watchDeleted().first;
+    expect(trash.map((Book book) => book.id), <int>[dropped]);
+
+    await books.restore(dropped);
+    expect(await books.watchDeleted().first, isEmpty);
+    expect(
+      (await books.watchAll().first).map((Book book) => book.id),
+      unorderedEquals(<int>[kept, dropped]),
+    );
+  });
+
+  test('soft delete many moves the whole selection at once', () async {
+    final first = await books.insert(_book());
+    final second = await books.insert(_book(title: '第二本', path: '/tmp/second.txt'));
+    final kept = await books.insert(_book(title: '第三本', path: '/tmp/third.txt'));
+
+    await books.softDeleteMany(<int>[first, second]);
+
+    expect(await books.watchDeleted().first, hasLength(2));
+    expect((await books.watchAll().first).single.id, kept);
+  });
+
+  test('purging a book drops its chapters, notes and progress too', () async {
+    final annotations = DriftAnnotationRepository(db);
+    final bookId = await books.insert(_book());
+    await db
+        .into(db.chapters)
+        .insert(
+          ChaptersCompanion.insert(
+            bookId: bookId,
+            idx: 0,
+            title: '第一章',
+            startOffset: 0,
+            endOffset: 4,
+          ),
+        );
+    await annotations.add(_annotation(bookId, body: '想法'));
+
+    await books.softDelete(bookId);
+    await books.purge(bookId);
+
+    expect(await books.findById(bookId), isNull);
+    expect(await chapters.listForBook(bookId), isEmpty);
+    expect(await annotations.watchForBook(bookId).first, isEmpty);
+  });
+
   test('chapters are returned in order', () async {
     final bookId = await books.insert(_book());
     for (final index in <int>[2, 0, 1]) {
@@ -304,9 +355,9 @@ void main() {
   });
 }
 
-Book _book({String path = '/books/shanhai.txt'}) => Book(
+Book _book({String title = '山海', String path = '/books/shanhai.txt'}) => Book(
   id: 0,
-  title: '山海',
+  title: title,
   formatId: 'txt',
   filePath: path,
   fileSizeBytes: 2048,

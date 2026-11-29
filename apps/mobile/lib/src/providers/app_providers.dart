@@ -81,6 +81,10 @@ ModooLogger logger(Ref ref) => const DeveloperLogger();
 @riverpod
 Stream<List<Book>> books(Ref ref) => ref.watch(bookRepositoryProvider).watchAll();
 
+/// Soft-deleted books, newest first.
+@riverpod
+Stream<List<Book>> deletedBooks(Ref ref) => ref.watch(bookRepositoryProvider).watchDeleted();
+
 /// Chapters of one book, in order.
 @riverpod
 Future<List<Chapter>> chapters(Ref ref, int bookId) =>
@@ -114,10 +118,14 @@ Stream<List<ReadingSession>> readingSessions(Ref ref) =>
 ///
 /// The fold runs in Dart so that changing how days are bucketed never needs a
 /// database migration; a few thousand rows sum up in well under a millisecond.
+///
+/// This is an async provider on purpose: a synchronous provider that watches
+/// the session stream keeps its listener alive while being torn down, which
+/// hangs widget tests (and blocks the UI isolate on dispose in the app). An
+/// async provider is disposed exactly like the stream it derives from.
 @riverpod
-ReadingStats readingStats(Ref ref) {
-  final List<ReadingSession> sessions =
-      ref.watch(readingSessionsProvider).value ?? const <ReadingSession>[];
+Future<ReadingStats> readingStats(Ref ref) async {
+  final List<ReadingSession> sessions = await ref.watch(readingSessionsProvider.future);
   return summarizeSessions(sessions, today: DateTime.now());
 }
 

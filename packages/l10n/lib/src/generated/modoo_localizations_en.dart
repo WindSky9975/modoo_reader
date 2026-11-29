@@ -68,6 +68,53 @@ class ModooLocalizationsEn extends ModooLocalizations {
   String get tocTitle => 'Contents';
 
   @override
+  String get trashTitle => 'Trash';
+
+  @override
+  String get trashEmpty => 'The trash is empty';
+
+  @override
+  String get trashHint => 'Books removed from the shelf wait here until you empty the trash.';
+
+  @override
+  String get restoreBook => 'Restore';
+
+  @override
+  String get deleteForever => 'Delete forever';
+
+  @override
+  String get emptyTrash => 'Empty trash';
+
+  @override
+  String get emptyTrashMessage =>
+      'Every book in the trash is deleted for good, together with its progress, bookmarks and notes.';
+
+  @override
+  String get purgeBookTitle => 'Delete this book for good?';
+
+  @override
+  String purgeBookMessage(String title) {
+    return '\"$title\" and its progress, bookmarks and notes will be gone.';
+  }
+
+  @override
+  String get bookRestored => 'Restored';
+
+  @override
+  String get booksMovedToTrash => 'Moved to the trash';
+
+  @override
+  String selectionCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get moveToTrash => 'Move to trash';
+
+  @override
   String get readerSettings => 'Typography';
 
   @override

@@ -9,14 +9,28 @@ import '../../providers/app_providers.dart';
 import '../import/import_controller.dart';
 import '../import/import_service.dart';
 import '../reader/reader_page.dart';
+import 'trash_page.dart';
 
 /// The shelf: streams books from the database and shows the four states
 /// every list in this app must handle (loading, error, empty, data).
-class BookshelfPage extends ConsumerWidget {
+///
+/// Long-pressing a book starts a selection instead of opening one book's
+/// actions: the same gesture then covers "trash these five books", which is the
+/// case that actually needs a menu.
+class BookshelfPage extends ConsumerStatefulWidget {
   const BookshelfPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BookshelfPage> createState() => _BookshelfPageState();
+}
+
+class _BookshelfPageState extends ConsumerState<BookshelfPage> {
+  final Set<int> _selected = <int>{};
+
+  bool get _selecting => _selected.isNotEmpty;
+
+  @override
+  Widget build(BuildContext context) {
     final AsyncValue<List<Book>> books = ref.watch(booksProvider);
     final ImportState importState = ref.watch(importControllerProvider);
 
@@ -39,6 +53,7 @@ class BookshelfPage extends ConsumerWidget {
       }
     });
 
+    final List<Book> items = books.value ?? const <Book>[];
     final Widget content = books.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (Object error, StackTrace stack) => ModooEmptyState(
@@ -80,12 +95,10 @@ class BookshelfPage extends ConsumerWidget {
             final Book book = items[index];
             return _BookTile(
               book: book,
-              onOpen: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (BuildContext context) => ReaderPage(bookId: book.id),
-                ),
-              ),
-              onDelete: () => _delete(context, ref, book),
+              selecting: _selecting,
+              selected: _selected.contains(book.id),
+              onTap: () => _selecting ? _toggle(book.id) : _open(context, book),
+              onLongPress: () => _toggle(book.id),
             );
           },
         );
@@ -93,8 +106,8 @@ class BookshelfPage extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.bookshelfTitle)),
-      floatingActionButton: books.value == null || books.requireValue.isEmpty
+      appBar: _selecting ? _selectionAppBar(items) : _shelfAppBar(),
+      floatingActionButton: books.value == null || items.isEmpty || _selecting
           ? null
           : FloatingActionButton(
               tooltip: context.l10n.importBook,
@@ -110,6 +123,78 @@ class BookshelfPage extends ConsumerWidget {
     );
   }
 
+  AppBar _shelfAppBar() {
+    return AppBar(
+      title: Text(context.l10n.bookshelfTitle),
+      actions: <Widget>[
+        PopupMenuButton<void>(
+          tooltip: context.l10n.trashTitle,
+          itemBuilder: (BuildContext context) => <PopupMenuEntry<void>>[
+            PopupMenuItem<void>(
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (BuildContext context) => const TrashPage())),
+              child: ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: Text(context.l10n.trashTitle),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  AppBar _selectionAppBar(List<Book> items) {
+    return AppBar(
+      leading: IconButton(
+        tooltip: context.l10n.cancel,
+        icon: const Icon(Icons.close),
+        onPressed: () => setState(_selected.clear),
+      ),
+      title: Text(context.l10n.selectionCount(_selected.length)),
+      actions: <Widget>[
+        IconButton(
+          tooltip: context.l10n.selectAll,
+          icon: const Icon(Icons.select_all),
+          onPressed: () => setState(() {
+            if (_selected.length == items.length) {
+              _selected.clear();
+            } else {
+              _selected.addAll(items.map((Book book) => book.id));
+            }
+          }),
+        ),
+        IconButton(
+          tooltip: context.l10n.moveToTrash,
+          icon: const Icon(Icons.delete_outline),
+          onPressed: () => _moveToTrash(context, ref),
+        ),
+      ],
+    );
+  }
+
+  void _toggle(int id) {
+    setState(() {
+      if (!_selected.remove(id)) _selected.add(id);
+    });
+  }
+
+  Future<void> _open(BuildContext context, Book book) async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (BuildContext context) => ReaderPage(bookId: book.id)));
+  }
+
+  Future<void> _moveToTrash(BuildContext context, WidgetRef ref) async {
+    final List<int> ids = _selected.toList(growable: false);
+    if (ids.isEmpty) return;
+    await ref.read(bookRepositoryProvider).softDeleteMany(ids);
+    if (!context.mounted) return;
+    _snack(context, context.l10n.booksMovedToTrash);
+    setState(_selected.clear);
+  }
+
   Future<void> _import(BuildContext context, WidgetRef ref) async {
     final ImportOutcome? outcome = await ref
         .read(importControllerProvider.notifier)
@@ -122,29 +207,6 @@ class BookshelfPage extends ConsumerWidget {
           builder: (BuildContext context) => ReaderPage(bookId: outcome.book.id),
         ),
       );
-    }
-  }
-
-  Future<void> _delete(BuildContext context, WidgetRef ref, Book book) async {
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: Text(context.l10n.deleteBookTitle),
-        content: Text(context.l10n.deleteBookMessage(book.title)),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(context.l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(context.l10n.delete),
-          ),
-        ],
-      ),
-    );
-    if (confirmed ?? false) {
-      await ref.read(bookRepositoryProvider).softDelete(book.id);
     }
   }
 
@@ -171,11 +233,19 @@ class BookshelfPage extends ConsumerWidget {
 /// one), so the cover is drawn from the title: a stable gradient per book plus
 /// the first character. Swapping in a real cover later only touches this widget.
 final class _BookTile extends ConsumerWidget {
-  const _BookTile({required this.book, required this.onOpen, required this.onDelete});
+  const _BookTile({
+    required this.book,
+    required this.selecting,
+    required this.selected,
+    required this.onTap,
+    required this.onLongPress,
+  });
 
   final Book book;
-  final VoidCallback onOpen;
-  final VoidCallback onDelete;
+  final bool selecting;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -190,8 +260,8 @@ final class _BookTile extends ConsumerWidget {
 
     return InkWell(
       borderRadius: BorderRadius.circular(AppRadius.md),
-      onTap: onOpen,
-      onLongPress: () => _showActions(context),
+      onTap: onTap,
+      onLongPress: onLongPress,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -224,6 +294,31 @@ final class _BookTile extends ConsumerWidget {
                         ),
                       ),
                     ),
+                  if (selecting)
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: selected ? 0.32 : 0),
+                          border: Border.all(
+                            color: selected
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.transparent,
+                            width: 3,
+                          ),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                      ),
+                    ),
+                  if (selected)
+                    Positioned(
+                      top: AppSpacing.sm,
+                      right: AppSpacing.sm,
+                      child: Icon(
+                        Icons.check_circle,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 22,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -245,28 +340,6 @@ final class _BookTile extends ConsumerWidget {
             ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ],
-      ),
-    );
-  }
-
-  void _showActions(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (BuildContext sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            ListTile(
-              leading: const Icon(Icons.delete_outline),
-              title: Text(context.l10n.delete),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                onDelete();
-              },
-            ),
-          ],
-        ),
       ),
     );
   }

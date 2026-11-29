@@ -19,7 +19,10 @@ class StatsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ModooLocalizations strings = context.l10n;
-    final ReadingStats stats = ref.watch(readingStatsProvider);
+    // Loading and error fall back to the empty stats: an empty chart is a
+    // truthful picture of "nothing recorded yet", and the stream behind it is
+    // re-read on the next frame anyway.
+    final ReadingStats stats = ref.watch(readingStatsProvider).value ?? const ReadingStats();
     final ThemeData theme = Theme.of(context);
 
     return Scaffold(

@@ -21,6 +21,18 @@ abstract interface class BookRepository {
 
   /// Soft delete: the row and the file stay until the user empties trash.
   Future<void> softDelete(int id);
+
+  /// Soft deletes several books at once, for the shelf's selection mode.
+  Future<void> softDeleteMany(List<int> ids);
+
+  /// Emits the trash, newest deletion first.
+  Stream<List<Book>> watchDeleted();
+
+  /// Puts a soft-deleted book back on the shelf.
+  Future<void> restore(int id);
+
+  /// Removes the row and everything hanging off it. The caller owns the file.
+  Future<void> purge(int id);
 }
 
 /// Read/write contract for chapters.

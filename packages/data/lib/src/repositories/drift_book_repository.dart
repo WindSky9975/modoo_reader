@@ -54,10 +54,51 @@ final class DriftBookRepository implements BookRepository {
   }
 
   @override
-  Future<void> softDelete(int id) async {
-    await (_db.update(_db.books)..where((Books table) => table.id.equals(id))).write(
-      BooksCompanion(deletedAt: Value<DateTime>(DateTime.now().toUtc())),
+  Future<void> softDelete(int id) => softDeleteMany(<int>[id]);
+
+  @override
+  Future<void> softDeleteMany(List<int> ids) async {
+    if (ids.isEmpty) return;
+    final DateTime now = DateTime.now().toUtc();
+    await (_db.update(_db.books)..where((Books table) => table.id.isIn(ids))).write(
+      BooksCompanion(deletedAt: Value<DateTime>(now)),
     );
+  }
+
+  @override
+  Stream<List<Book>> watchDeleted() {
+    final query = _db.select(_db.books)
+      ..where((Books table) => table.deletedAt.isNotNull())
+      ..orderBy(<OrderClauseGenerator<$BooksTable>>[
+        (Books table) => OrderingTerm.desc(table.deletedAt),
+        (Books table) => OrderingTerm.asc(table.title),
+      ]);
+    return query.watch().map((List<BookRow> rows) => rows.map(_toEntity).toList(growable: false));
+  }
+
+  @override
+  Future<void> restore(int id) async {
+    await (_db.update(_db.books)..where((Books table) => table.id.equals(id))).write(
+      const BooksCompanion(deletedAt: Value<DateTime?>(null)),
+    );
+  }
+
+  @override
+  Future<void> purge(int id) async {
+    // No `onDelete: cascade` on the foreign keys, so dependants go first and
+    // the whole thing runs in one transaction: a half-deleted book would leave
+    // orphans that no query would ever surface.
+    await _db.transaction(() async {
+      await (_db.delete(_db.annotations)..where((Annotations t) => t.bookId.equals(id))).go();
+      await (_db.delete(_db.bookmarks)..where((Bookmarks t) => t.bookId.equals(id))).go();
+      await (_db.delete(_db.pageLayouts)..where((PageLayouts t) => t.bookId.equals(id))).go();
+      await (_db.delete(_db.progressRows)..where((ProgressRows t) => t.bookId.equals(id))).go();
+      await (_db.delete(
+        _db.readingSessions,
+      )..where((ReadingSessions t) => t.bookId.equals(id))).go();
+      await (_db.delete(_db.chapters)..where((Chapters t) => t.bookId.equals(id))).go();
+      await (_db.delete(_db.books)..where((Books t) => t.id.equals(id))).go();
+    });
   }
 
   Book _toEntity(BookRow row) => Book(

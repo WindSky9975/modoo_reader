@@ -68,6 +68,52 @@ class ModooLocalizationsZh extends ModooLocalizations {
   String get tocTitle => '目录';
 
   @override
+  String get trashTitle => '回收站';
+
+  @override
+  String get trashEmpty => '回收站是空的';
+
+  @override
+  String get trashHint => '从书架移除的书会先来到这里，直到你清空回收站。';
+
+  @override
+  String get restoreBook => '恢复';
+
+  @override
+  String get deleteForever => '永久删除';
+
+  @override
+  String get emptyTrash => '清空回收站';
+
+  @override
+  String get emptyTrashMessage => '回收站里的书会被永久删除，进度、书签和批注也会一起消失。';
+
+  @override
+  String get purgeBookTitle => '永久删除这本书？';
+
+  @override
+  String purgeBookMessage(String title) {
+    return '《$title》及其进度、书签、批注都会被删除，无法恢复。';
+  }
+
+  @override
+  String get bookRestored => '已恢复';
+
+  @override
+  String get booksMovedToTrash => '已移入回收站';
+
+  @override
+  String selectionCount(int count) {
+    return '已选择 $count 本';
+  }
+
+  @override
+  String get selectAll => '全选';
+
+  @override
+  String get moveToTrash => '移入回收站';
+
+  @override
   String get readerSettings => '排版';
 
   @override

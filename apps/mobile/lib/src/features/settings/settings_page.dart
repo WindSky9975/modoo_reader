@@ -60,7 +60,7 @@ class SettingsPage extends ConsumerWidget {
 
   /// "今日 12 分钟" once there is history, otherwise the empty hint.
   String _statsSubtitle(BuildContext context, WidgetRef ref) {
-    final ReadingStats stats = ref.watch(readingStatsProvider);
+    final ReadingStats stats = ref.watch(readingStatsProvider).value ?? const ReadingStats();
     if (stats.sessionCount == 0) return context.l10n.statsEmpty;
     return '${context.l10n.statsToday} ${formatDuration(context, stats.durationOn(DateTime.now()))}';
   }

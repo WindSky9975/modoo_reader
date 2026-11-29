@@ -196,6 +196,90 @@ abstract class ModooLocalizations {
   /// **'目录'**
   String get tocTitle;
 
+  /// Title of the trash screen.
+  ///
+  /// In zh, this message translates to:
+  /// **'回收站'**
+  String get trashTitle;
+
+  /// Empty state of the trash screen.
+  ///
+  /// In zh, this message translates to:
+  /// **'回收站是空的'**
+  String get trashEmpty;
+
+  /// Explains what the trash holds.
+  ///
+  /// In zh, this message translates to:
+  /// **'从书架移除的书会先来到这里，直到你清空回收站。'**
+  String get trashHint;
+
+  /// Put a trashed book back on the shelf.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复'**
+  String get restoreBook;
+
+  /// Delete a trashed book for good.
+  ///
+  /// In zh, this message translates to:
+  /// **'永久删除'**
+  String get deleteForever;
+
+  /// Delete every trashed book at once.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空回收站'**
+  String get emptyTrash;
+
+  /// Confirmation body for emptying the trash.
+  ///
+  /// In zh, this message translates to:
+  /// **'回收站里的书会被永久删除，进度、书签和批注也会一起消失。'**
+  String get emptyTrashMessage;
+
+  /// Confirmation title for deleting one trashed book.
+  ///
+  /// In zh, this message translates to:
+  /// **'永久删除这本书？'**
+  String get purgeBookTitle;
+
+  /// Confirmation body for deleting one trashed book.
+  ///
+  /// In zh, this message translates to:
+  /// **'《{title}》及其进度、书签、批注都会被删除，无法恢复。'**
+  String purgeBookMessage(String title);
+
+  /// Snackbar after a book comes back from the trash.
+  ///
+  /// In zh, this message translates to:
+  /// **'已恢复'**
+  String get bookRestored;
+
+  /// Snackbar after books are moved to the trash.
+  ///
+  /// In zh, this message translates to:
+  /// **'已移入回收站'**
+  String get booksMovedToTrash;
+
+  /// Title of the shelf while selecting books.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选择 {count} 本'**
+  String selectionCount(int count);
+
+  /// Select every book on the shelf.
+  ///
+  /// In zh, this message translates to:
+  /// **'全选'**
+  String get selectAll;
+
+  /// Move the selected books to the trash.
+  ///
+  /// In zh, this message translates to:
+  /// **'移入回收站'**
+  String get moveToTrash;
+
   /// Title of the reader typography sheet.
   ///
   /// In zh, this message translates to:

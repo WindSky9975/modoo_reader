@@ -41,6 +41,34 @@
     }
   },
   "tocTitle": "Contents",
+  "trashTitle": "Trash",
+  "trashEmpty": "The trash is empty",
+  "trashHint": "Books removed from the shelf wait here until you empty the trash.",
+  "restoreBook": "Restore",
+  "deleteForever": "Delete forever",
+  "emptyTrash": "Empty trash",
+  "emptyTrashMessage": "Every book in the trash is deleted for good, together with its progress, bookmarks and notes.",
+  "purgeBookTitle": "Delete this book for good?",
+  "purgeBookMessage": "\"{title}\" and its progress, bookmarks and notes will be gone.",
+  "@purgeBookMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "bookRestored": "Restored",
+  "booksMovedToTrash": "Moved to the trash",
+  "selectionCount": "{count} selected",
+  "@selectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectAll": "Select all",
+  "moveToTrash": "Move to trash",
   "readerSettings": "Typography",
   "readerFontSize": "Font size",
   "readerLineHeight": "Line height",

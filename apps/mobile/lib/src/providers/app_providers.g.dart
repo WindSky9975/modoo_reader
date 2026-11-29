@@ -692,6 +692,44 @@ final class BooksProvider
 
 String _$booksHash() => r'610f8eb72b8210c58a6a98aa4d89c5e9ad6ce879';
 
+/// Soft-deleted books, newest first.
+
+@ProviderFor(deletedBooks)
+final deletedBooksProvider = DeletedBooksProvider._();
+
+/// Soft-deleted books, newest first.
+
+final class DeletedBooksProvider
+    extends $FunctionalProvider<AsyncValue<List<Book>>, List<Book>, Stream<List<Book>>>
+    with $FutureModifier<List<Book>>, $StreamProvider<List<Book>> {
+  /// Soft-deleted books, newest first.
+  DeletedBooksProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'deletedBooksProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$deletedBooksHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<List<Book>> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<List<Book>> create(Ref ref) {
+    return deletedBooks(ref);
+  }
+}
+
+String _$deletedBooksHash() => r'2ae8d4aa74aadb0dabe631307901a6ed4b2b171d';
+
 /// Chapters of one book, in order.
 
 @ProviderFor(chapters)
@@ -1125,6 +1163,11 @@ String _$readingSessionsHash() => r'aaa318a380c76791483d3eae77a316cf48778dac';
 ///
 /// The fold runs in Dart so that changing how days are bucketed never needs a
 /// database migration; a few thousand rows sum up in well under a millisecond.
+///
+/// This is an async provider on purpose: a synchronous provider that watches
+/// the session stream keeps its listener alive while being torn down, which
+/// hangs widget tests (and blocks the UI isolate on dispose in the app). An
+/// async provider is disposed exactly like the stream it derives from.
 
 @ProviderFor(readingStats)
 final readingStatsProvider = ReadingStatsProvider._();
@@ -1133,14 +1176,24 @@ final readingStatsProvider = ReadingStatsProvider._();
 ///
 /// The fold runs in Dart so that changing how days are bucketed never needs a
 /// database migration; a few thousand rows sum up in well under a millisecond.
+///
+/// This is an async provider on purpose: a synchronous provider that watches
+/// the session stream keeps its listener alive while being torn down, which
+/// hangs widget tests (and blocks the UI isolate on dispose in the app). An
+/// async provider is disposed exactly like the stream it derives from.
 
 final class ReadingStatsProvider
-    extends $FunctionalProvider<ReadingStats, ReadingStats, ReadingStats>
-    with $Provider<ReadingStats> {
+    extends $FunctionalProvider<AsyncValue<ReadingStats>, ReadingStats, FutureOr<ReadingStats>>
+    with $FutureModifier<ReadingStats>, $FutureProvider<ReadingStats> {
   /// Sessions folded into the numbers the statistics screen shows.
   ///
   /// The fold runs in Dart so that changing how days are bucketed never needs a
   /// database migration; a few thousand rows sum up in well under a millisecond.
+  ///
+  /// This is an async provider on purpose: a synchronous provider that watches
+  /// the session stream keeps its listener alive while being torn down, which
+  /// hangs widget tests (and blocks the UI isolate on dispose in the app). An
+  /// async provider is disposed exactly like the stream it derives from.
   ReadingStatsProvider._()
     : super(
         from: null,
@@ -1157,24 +1210,16 @@ final class ReadingStatsProvider
 
   @$internal
   @override
-  $ProviderElement<ReadingStats> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $FutureProviderElement<ReadingStats> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
-  ReadingStats create(Ref ref) {
+  FutureOr<ReadingStats> create(Ref ref) {
     return readingStats(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(ReadingStats value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<ReadingStats>(value),
-    );
   }
 }
 
-String _$readingStatsHash() => r'42655227a3884a4d5f44157abb415176c9b68bd0';
+String _$readingStatsHash() => r'604126c7aaa8c88bed562e8c74f008bd12347cfc';
 
 /// The whole book as text, decoded once and cached while reading.
 ///
