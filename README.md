@@ -29,9 +29,10 @@
 
 已落地的基础设施：`modoo_core`（错误/日志/端口）、`modoo_domain`（模型与仓库接口）、
 `modoo_data`（Drift schema v1）、`modoo_reader_engine`（切章 + 排版规格 + 分页契约）、
-`modoo_plugin_api` / `modoo_plugin_host`（插件契约与注册表）、`modoo_source_engine`（书源规则模型）、
-`modoo_sync`（冲突裁决与 WebDAV 路径）、`modoo_ui`（四套主题）、`modoo_l10n`（中英）、
-`modoo_format_txt`（TXT 解析插件）。
+`modoo_plugin_api` / `modoo_plugin_host`（插件契约与注册表）、`modoo_source_engine`（书源规则 DSL 与抓取引擎）、
+`modoo_sync`（冲突裁决、WebDAV 传输与进度/书签/批注同步）、`modoo_ui`（四套主题）、`modoo_l10n`（中英）、
+`modoo_format_txt` / `format_epub` / `format_markdown` / `format_html`（格式插件）。想写插件看
+[docs/plugin-sdk/README.md](docs/plugin-sdk/README.md)。
 
 不做：书城、推荐流、签到金币、广告、遥测上报、社交段评。
 

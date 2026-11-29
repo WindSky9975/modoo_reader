@@ -19,6 +19,23 @@
 
 ### Added
 
+- **书源引擎（P1）**：`packages/source_engine` 从「只会解析选择器字符串」补到能真正抓一页。
+  - `RuleBookSource` 实现 `BookSource`：搜索 / 目录 / 正文三条路径，`{keyword}` 用
+    `Uri.encodeComponent` 展开（空格是 `%20` 而不是表单编码的 `+`）。
+  - 选择器三族可用：`@css:`（CSS）、`@regex:`（第 1 个捕获组，可退化为整段）、`@json:`（点路径 + `[n]`）。
+    `@js:` **一律拒绝**并抛 `SourceException`——脚本沙箱不存在时，静默返回空结果比报错更糟。
+  - 两道安全闸：私有网段（`localhost`/`127.0.0.1`/`10.*`/`192.168.*`/`172.16–31.*`/`169.254.*`/`0.*`/`::1`）
+    直接拒绝以防 SSRF；单次响应默认 8 MB 上限。宿主还可传 `allowedHosts` 再收紧。
+  - 正文抽取按块级标签保留段落（`<p>`、`<br>` 等），跳过 `script`/`style`。
+  - 引擎不碰 `dart:io`：取页由宿主注入 `PageFetcher`，所以它能在纯 Dart 单测里跑。
+  - 17 个单测覆盖搜索/目录/正文、私有网段、体积上限、`@js:` 拒绝、JSON 路径。
+- **插件 SDK 文档 + 示例插件（P1）**：
+  - `docs/plugin-sdk/README.md`：编译期插件的取舍、目录与发现规则、三类能力接口、
+    `handlesBinaryContainers` / `rewritesContent` 两个开关的对照表、书源 DSL 与安全闸、
+    插件红线清单、提交前自查命令。
+  - 新增 `plugins/example_hello`：最小可加载插件（`const` manifest + 只打日志的 `register`），
+    带 2 个测试，作为模板；四个格式插件作为各类型的参考实现。
+
 - **WebDAV 同步内核（P1，未接 UI）**：`packages/sync` 从「只有路径规则和冲突函数」补到可用的传输层。
   - `WebDavClient`：只实现 PUT / GET / MKCOL 三个动词，Basic 认证，`SyncException` 区分
     `status` / `network` / `config` 三类失败。**故意不引 WebDAV 包**：需要的动词只有三个，

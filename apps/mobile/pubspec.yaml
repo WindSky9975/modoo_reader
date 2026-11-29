@@ -54,6 +54,8 @@ dependencies:
     path: ../../plugins/format_markdown
   modoo_format_txt:
     path: ../../plugins/format_txt
+  modoo_example_hello:
+    path: ../../plugins/example_hello
 
 dev_dependencies:
   build_runner: ^2.15.0
