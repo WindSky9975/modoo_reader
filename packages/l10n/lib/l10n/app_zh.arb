@@ -541,5 +541,14 @@
   "errorGeneric": "出了点问题",
   "@errorGeneric": {
     "description": "Generic error headline; details stay in the log."
-  }
+  },
+  "syncSection": "同步",
+  "syncHint": "阅读进度会上传到你自己填写的 WebDAV 服务器，书籍文件不上传。",
+  "syncServer": "服务器地址",
+  "syncUsername": "用户名",
+  "syncPassword": "密码",
+  "syncNow": "立即同步",
+  "syncNotConfigured": "先填写服务器地址。",
+  "syncDone": "已上传 {uploaded} 本，下载 {downloaded} 本，版本 {revision}。",
+  "syncFailed": "同步失败：{reason}"
 }

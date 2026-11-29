@@ -14,3 +14,4 @@ export 'src/reader_settings.dart';
 export 'src/reading_progress.dart';
 export 'src/reading_session.dart';
 export 'src/repositories.dart';
+export 'src/sync_config.dart';

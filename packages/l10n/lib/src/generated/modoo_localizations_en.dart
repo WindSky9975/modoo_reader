@@ -388,4 +388,36 @@ class ModooLocalizationsEn extends ModooLocalizations {
 
   @override
   String get errorGeneric => 'Something went wrong';
+
+  @override
+  String get syncSection => 'Sync';
+
+  @override
+  String get syncHint =>
+      'Progress is uploaded to your own WebDAV server. Book files never leave the device.';
+
+  @override
+  String get syncServer => 'Server URL';
+
+  @override
+  String get syncUsername => 'Username';
+
+  @override
+  String get syncPassword => 'Password';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get syncNotConfigured => 'Add the server URL first.';
+
+  @override
+  String syncDone(Object downloaded, Object revision, Object uploaded) {
+    return 'Sent $uploaded, received $downloaded. Revision $revision.';
+  }
+
+  @override
+  String syncFailed(Object reason) {
+    return 'Sync failed: $reason';
+  }
 }

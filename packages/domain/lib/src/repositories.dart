@@ -6,6 +6,7 @@ import 'page_layout.dart';
 import 'reader_settings.dart';
 import 'reading_progress.dart';
 import 'reading_session.dart';
+import 'sync_config.dart';
 
 /// Read/write contract for the shelf.
 abstract interface class BookRepository {
@@ -52,8 +53,18 @@ abstract interface class ChapterRepository {
 abstract interface class ProgressRepository {
   Future<ReadingProgress?> read(int bookId);
 
+  /// Every stored position, for sync and for "continue reading" lists.
+  Future<List<ReadingProgress>> listAll();
+
   /// Upserts and bumps [ReadingProgress.revision].
   Future<void> save(ReadingProgress progress);
+}
+
+/// WebDAV endpoint and credentials, stored with the other app settings.
+abstract interface class SyncConfigRepository {
+  Future<SyncConfig> read();
+
+  Future<void> save(SyncConfig config);
 }
 
 /// Cache of pagination results, keyed by `(bookId, chapterIndex, layoutHash)`.

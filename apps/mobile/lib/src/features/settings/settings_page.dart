@@ -8,6 +8,7 @@ import '../../providers/app_providers.dart';
 import '../stats/duration_format.dart';
 import '../stats/stats_page.dart';
 import 'backup_section.dart';
+import 'sync_section.dart';
 
 /// App-wide settings: reading theme today, typography and sync later.
 class SettingsPage extends ConsumerWidget {
@@ -56,6 +57,8 @@ class SettingsPage extends ConsumerWidget {
           ),
           ModooSectionHeader(title: context.l10n.backupSection),
           const BackupSection(),
+          ModooSectionHeader(title: context.l10n.syncSection),
+          const SyncSection(),
         ],
       ),
     );

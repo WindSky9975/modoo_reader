@@ -379,4 +379,35 @@ class ModooLocalizationsZh extends ModooLocalizations {
 
   @override
   String get errorGeneric => '出了点问题';
+
+  @override
+  String get syncSection => '同步';
+
+  @override
+  String get syncHint => '阅读进度会上传到你自己填写的 WebDAV 服务器，书籍文件不上传。';
+
+  @override
+  String get syncServer => '服务器地址';
+
+  @override
+  String get syncUsername => '用户名';
+
+  @override
+  String get syncPassword => '密码';
+
+  @override
+  String get syncNow => '立即同步';
+
+  @override
+  String get syncNotConfigured => '先填写服务器地址。';
+
+  @override
+  String syncDone(Object downloaded, Object revision, Object uploaded) {
+    return '已上传 $uploaded 本，下载 $downloaded 本，版本 $revision。';
+  }
+
+  @override
+  String syncFailed(Object reason) {
+    return '同步失败：$reason';
+  }
 }

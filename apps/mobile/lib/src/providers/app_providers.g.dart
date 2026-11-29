@@ -659,6 +659,90 @@ final class StatsRepositoryProvider
 
 String _$statsRepositoryHash() => r'caf69defc71873be38131ced6d15a9c2d63ba769';
 
+/// WebDAV endpoint and credentials. Kept in `app_settings`, one JSON row.
+
+@ProviderFor(syncConfigRepository)
+final syncConfigRepositoryProvider = SyncConfigRepositoryProvider._();
+
+/// WebDAV endpoint and credentials. Kept in `app_settings`, one JSON row.
+
+final class SyncConfigRepositoryProvider
+    extends $FunctionalProvider<SyncConfigRepository, SyncConfigRepository, SyncConfigRepository>
+    with $Provider<SyncConfigRepository> {
+  /// WebDAV endpoint and credentials. Kept in `app_settings`, one JSON row.
+  SyncConfigRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncConfigRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncConfigRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<SyncConfigRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SyncConfigRepository create(Ref ref) {
+    return syncConfigRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SyncConfigRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SyncConfigRepository>(value),
+    );
+  }
+}
+
+String _$syncConfigRepositoryHash() => r'97fb874bc12bdd80839255817bec16219c0ebcab';
+
+/// The saved configuration, loaded once per launch.
+
+@ProviderFor(syncConfig)
+final syncConfigProvider = SyncConfigProvider._();
+
+/// The saved configuration, loaded once per launch.
+
+final class SyncConfigProvider
+    extends $FunctionalProvider<AsyncValue<SyncConfig>, SyncConfig, FutureOr<SyncConfig>>
+    with $FutureModifier<SyncConfig>, $FutureProvider<SyncConfig> {
+  /// The saved configuration, loaded once per launch.
+  SyncConfigProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'syncConfigProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$syncConfigHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<SyncConfig> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<SyncConfig> create(Ref ref) {
+    return syncConfig(ref);
+  }
+}
+
+String _$syncConfigHash() => r'bc711bf320120252567f3f4a84db12b6ab011eab';
+
 /// Measured with `TextPainter`, so it has to run on the UI isolate.
 
 @ProviderFor(textLayoutEngine)

@@ -34,6 +34,23 @@ final class DriftProgressRepository implements ProgressRepository {
   }
 
   @override
+  Future<List<ReadingProgress>> listAll() async {
+    final rows = await _db.select(_db.progressRows).get();
+    return <ReadingProgress>[
+      for (final row in rows)
+        ReadingProgress(
+          bookId: row.bookId,
+          chapterIndex: row.chapterIndex,
+          charOffset: row.charOffset,
+          pageIndex: row.pageIndex,
+          updatedAt: row.updatedAt,
+          deviceId: row.deviceId,
+          revision: row.revision,
+        ),
+    ];
+  }
+
+  @override
   Future<void> save(ReadingProgress progress) async {
     await _db.transaction(() async {
       final existing =

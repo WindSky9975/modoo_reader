@@ -771,6 +771,60 @@ abstract class ModooLocalizations {
   /// In zh, this message translates to:
   /// **'出了点问题'**
   String get errorGeneric;
+
+  /// No description provided for @syncSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步'**
+  String get syncSection;
+
+  /// No description provided for @syncHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读进度会上传到你自己填写的 WebDAV 服务器，书籍文件不上传。'**
+  String get syncHint;
+
+  /// No description provided for @syncServer.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器地址'**
+  String get syncServer;
+
+  /// No description provided for @syncUsername.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户名'**
+  String get syncUsername;
+
+  /// No description provided for @syncPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'密码'**
+  String get syncPassword;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即同步'**
+  String get syncNow;
+
+  /// No description provided for @syncNotConfigured.
+  ///
+  /// In zh, this message translates to:
+  /// **'先填写服务器地址。'**
+  String get syncNotConfigured;
+
+  /// No description provided for @syncDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已上传 {uploaded} 本，下载 {downloaded} 本，版本 {revision}。'**
+  String syncDone(Object downloaded, Object revision, Object uploaded);
+
+  /// No description provided for @syncFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步失败：{reason}'**
+  String syncFailed(Object reason);
 }
 
 class _ModooLocalizationsDelegate extends LocalizationsDelegate<ModooLocalizations> {

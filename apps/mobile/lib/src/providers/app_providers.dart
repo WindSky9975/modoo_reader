@@ -85,6 +85,15 @@ AnnotationRepository annotationRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 StatsRepository statsRepository(Ref ref) => DriftStatsRepository(ref.watch(appDatabaseProvider));
 
+/// WebDAV endpoint and credentials. Kept in `app_settings`, one JSON row.
+@Riverpod(keepAlive: true)
+SyncConfigRepository syncConfigRepository(Ref ref) =>
+    DriftSyncConfigRepository(ref.watch(appDatabaseProvider));
+
+/// The saved configuration, loaded once per launch.
+@riverpod
+Future<SyncConfig> syncConfig(Ref ref) => ref.watch(syncConfigRepositoryProvider).read();
+
 /// Measured with `TextPainter`, so it has to run on the UI isolate.
 @Riverpod(keepAlive: true)
 TextLayoutEngine textLayoutEngine(Ref ref) => const TextPainterLayoutEngine();

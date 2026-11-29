@@ -38,6 +38,8 @@ dependencies:
     path: ../../packages/plugin_host
   modoo_reader_engine:
     path: ../../packages/reader
+  modoo_sync:
+    path: ../../packages/sync
   modoo_ui:
     path: ../../packages/ui
 

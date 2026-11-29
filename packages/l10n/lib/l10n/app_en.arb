@@ -188,5 +188,14 @@
   "readerPageLabel": "{chapter}, page {page} of {total}",
   "readerGestureHint": "Double tap for controls; previous and next page are in the actions menu",
   "moreActions": "More",
+  "syncSection": "Sync",
+  "syncHint": "Progress is uploaded to your own WebDAV server. Book files never leave the device.",
+  "syncServer": "Server URL",
+  "syncUsername": "Username",
+  "syncPassword": "Password",
+  "syncNow": "Sync now",
+  "syncNotConfigured": "Add the server URL first.",
+  "syncDone": "Sent {uploaded}, received {downloaded}. Revision {revision}.",
+  "syncFailed": "Sync failed: {reason}",
   "errorGeneric": "Something went wrong"
 }
