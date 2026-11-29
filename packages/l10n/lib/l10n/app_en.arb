@@ -198,6 +198,8 @@
   "syncDone": "Sent {uploaded}, received {downloaded}. Revision {revision}.",
   "syncBookmarksUp": "{count} bookmarks sent",
   "syncBookmarksDown": "{count} bookmarks received",
+  "syncNotesUp": "{count} notes sent",
+  "syncNotesDown": "{count} notes received",
   "syncFailed": "Sync failed: {reason}",
   "errorGeneric": "Something went wrong"
 }

@@ -27,6 +27,12 @@ final class DriftAnnotationRepository implements AnnotationRepository {
   }
 
   @override
+  Future<List<Annotation>> listAll() async {
+    final List<AnnotationRow> rows = await _db.select(_db.annotations).get();
+    return rows.map(_toDomain).toList(growable: false);
+  }
+
+  @override
   Future<int> add(Annotation annotation) async {
     await _db
         .into(_db.annotations)

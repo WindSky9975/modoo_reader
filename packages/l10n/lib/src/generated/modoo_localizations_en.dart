@@ -427,6 +427,16 @@ class ModooLocalizationsEn extends ModooLocalizations {
   }
 
   @override
+  String syncNotesUp(Object count) {
+    return '$count notes sent';
+  }
+
+  @override
+  String syncNotesDown(Object count) {
+    return '$count notes received';
+  }
+
+  @override
   String syncFailed(Object reason) {
     return 'Sync failed: $reason';
   }

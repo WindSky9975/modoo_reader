@@ -116,6 +116,9 @@ abstract interface class SettingsRepository {
 abstract interface class AnnotationRepository {
   Stream<List<Annotation>> watchForBook(int bookId);
 
+  /// Every note, for sync and for export.
+  Future<List<Annotation>> listAll();
+
   /// Returns the row id, whether the row was inserted or updated.
   Future<int> add(Annotation annotation);
 

@@ -6,6 +6,7 @@ import 'package:modoo_sync/modoo_sync.dart';
 import 'package:modoo_ui/modoo_ui.dart';
 
 import '../../providers/app_providers.dart';
+import 'annotation_sync_store.dart';
 import 'bookmark_sync_store.dart';
 import 'progress_sync_store.dart';
 
@@ -134,6 +135,14 @@ class _SyncSectionState extends ConsumerState<SyncSection> {
           ),
           deviceId: ref.read(deviceIdProvider),
         ).sync();
+        final AnnotationSyncResult notes = await AnnotationSync(
+          client: client,
+          store: RepositoryAnnotationStore(
+            annotations: ref.read(annotationRepositoryProvider),
+            books: ref.read(bookRepositoryProvider),
+          ),
+          deviceId: ref.read(deviceIdProvider),
+        ).sync();
         // gen-l10n emits placeholders in alphabetical order, so this reads
         // (downloaded, revision, uploaded) even though the ARB lists them in
         // a different order. Keep the call in sync with the generated getter.
@@ -141,7 +150,9 @@ class _SyncSectionState extends ConsumerState<SyncSection> {
           strings.syncDone(result.downloaded, result.revision, result.uploaded),
           if (marks.uploaded > 0) strings.syncBookmarksUp(marks.uploaded),
           if (marks.downloaded > 0) strings.syncBookmarksDown(marks.downloaded),
-        ].join(' · ');
+          if (notes.uploaded > 0) strings.syncNotesUp(notes.uploaded),
+          if (notes.downloaded > 0) strings.syncNotesDown(notes.downloaded),
+        ].join(' ');
         if (mounted) setState(() => _status = summary);
         messenger.showSnackBar(SnackBar(content: Text(summary)));
       } finally {

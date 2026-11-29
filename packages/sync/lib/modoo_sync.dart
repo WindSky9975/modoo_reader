@@ -4,6 +4,8 @@
 /// files (DEVELOPMENT_PLAN §3.8).
 library;
 
+export 'src/annotation_document.dart';
+export 'src/annotation_sync.dart';
 export 'src/bookmark_document.dart';
 export 'src/bookmark_sync.dart';
 export 'src/conflict_resolver.dart';

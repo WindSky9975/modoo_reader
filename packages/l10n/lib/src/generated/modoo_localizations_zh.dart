@@ -417,6 +417,16 @@ class ModooLocalizationsZh extends ModooLocalizations {
   }
 
   @override
+  String syncNotesUp(Object count) {
+    return '批注上传 $count 条';
+  }
+
+  @override
+  String syncNotesDown(Object count) {
+    return '批注下载 $count 条';
+  }
+
+  @override
   String syncFailed(Object reason) {
     return '同步失败：$reason';
   }
