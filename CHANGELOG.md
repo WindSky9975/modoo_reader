@@ -23,6 +23,10 @@ Android 真机逐项验证；桌面端因本机缺 VS C++ 工具链未构建。
 拆分的 APK（arm64 21.1 MB / armeabi-v7a 18.9 MB / x86_64 22.5 MB，预算 25 MB）并发布 Release。
 流程写在 [docs/RELEASING.md](docs/RELEASING.md)。
 
+> v0.1.0 的 Release 产物是 **debug 密钥签名**的：仓库里没有也永远不会有正式密钥，
+> 维护者需要按 RELEASING §2.3 配好四个 secret，下一个版本才是正式签名。装包体验不受影响，
+> 但这不是可以对外分发的那一版。
+
 ### Fixed
 
 - **排版设置重启后丢失**：`DriftSettingsRepository` 的 JSON 只读写字号/行距/主题/翻页四项，
