@@ -95,7 +95,7 @@ final class TtsControllerProvider extends $NotifierProvider<TtsController, TtsSt
   }
 }
 
-String _$ttsControllerHash() => r'27898c8e946429705a310ad128a04d0113ff4e37';
+String _$ttsControllerHash() => r'236c63046122a2254451a7a5af2a985d7c3e147c';
 
 /// Speaks one chapter, sentence by sentence.
 ///
