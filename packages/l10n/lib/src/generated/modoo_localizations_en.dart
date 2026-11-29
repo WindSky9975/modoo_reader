@@ -417,6 +417,16 @@ class ModooLocalizationsEn extends ModooLocalizations {
   }
 
   @override
+  String syncBookmarksUp(Object count) {
+    return '$count bookmarks sent';
+  }
+
+  @override
+  String syncBookmarksDown(Object count) {
+    return '$count bookmarks received';
+  }
+
+  @override
   String syncFailed(Object reason) {
     return 'Sync failed: $reason';
   }

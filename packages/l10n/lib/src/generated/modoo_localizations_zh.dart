@@ -407,6 +407,16 @@ class ModooLocalizationsZh extends ModooLocalizations {
   }
 
   @override
+  String syncBookmarksUp(Object count) {
+    return '书签上传 $count 条';
+  }
+
+  @override
+  String syncBookmarksDown(Object count) {
+    return '书签下载 $count 条';
+  }
+
+  @override
   String syncFailed(Object reason) {
     return '同步失败：$reason';
   }

@@ -820,6 +820,18 @@ abstract class ModooLocalizations {
   /// **'已上传 {uploaded} 本，下载 {downloaded} 本，版本 {revision}。'**
   String syncDone(Object downloaded, Object revision, Object uploaded);
 
+  /// No description provided for @syncBookmarksUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'书签上传 {count} 条'**
+  String syncBookmarksUp(Object count);
+
+  /// No description provided for @syncBookmarksDown.
+  ///
+  /// In zh, this message translates to:
+  /// **'书签下载 {count} 条'**
+  String syncBookmarksDown(Object count);
+
   /// No description provided for @syncFailed.
   ///
   /// In zh, this message translates to:

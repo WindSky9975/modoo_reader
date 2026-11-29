@@ -550,5 +550,7 @@
   "syncNow": "立即同步",
   "syncNotConfigured": "先填写服务器地址。",
   "syncDone": "已上传 {uploaded} 本，下载 {downloaded} 本，版本 {revision}。",
+  "syncBookmarksUp": "书签上传 {count} 条",
+  "syncBookmarksDown": "书签下载 {count} 条",
   "syncFailed": "同步失败：{reason}"
 }

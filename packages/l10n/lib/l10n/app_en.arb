@@ -196,6 +196,8 @@
   "syncNow": "Sync now",
   "syncNotConfigured": "Add the server URL first.",
   "syncDone": "Sent {uploaded}, received {downloaded}. Revision {revision}.",
+  "syncBookmarksUp": "{count} bookmarks sent",
+  "syncBookmarksDown": "{count} bookmarks received",
   "syncFailed": "Sync failed: {reason}",
   "errorGeneric": "Something went wrong"
 }

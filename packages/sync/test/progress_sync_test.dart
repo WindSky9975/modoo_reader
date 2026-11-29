@@ -67,6 +67,9 @@ void main() {
     test(
       'uploads local progress and merges what the server already had',
       () async {
+        // A unique device id keeps the test independent of leftovers from an
+        // earlier run against the same server.
+        final String device = 'demo-${DateTime.now().microsecondsSinceEpoch}';
         final _MemoryStore store = _MemoryStore(<ProgressEntry>[_entry('山', chapter: 1)]);
         final WebDavClient client = WebDavClient(
           baseUrl: '$baseUrl/shared',
@@ -78,7 +81,7 @@ void main() {
         final ProgressSync sync = ProgressSync(
           client: client,
           store: store,
-          deviceId: 'demo-device',
+          deviceId: device,
           clock: () => DateTime.utc(2026, 11, 29, 12),
         );
 
@@ -87,10 +90,10 @@ void main() {
         expect(result.uploaded, 1);
         expect(result.revision, 1);
 
-        final String? raw = await client.getText('modoo_reader/progress/demo-device.json');
+        final String? raw = await client.getText('modoo_reader/progress/$device.json');
         expect(raw, isNotNull);
         final ProgressDocument document = ProgressDocument.decode(raw!);
-        expect(document.deviceId, 'demo-device');
+        expect(document.deviceId, device);
         expect(document.entries.keys, <String>['山']);
 
         // A second round merges to the same content, so it must not write:

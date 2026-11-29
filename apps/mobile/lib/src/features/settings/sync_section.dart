@@ -6,6 +6,7 @@ import 'package:modoo_sync/modoo_sync.dart';
 import 'package:modoo_ui/modoo_ui.dart';
 
 import '../../providers/app_providers.dart';
+import 'bookmark_sync_store.dart';
 import 'progress_sync_store.dart';
 
 /// WebDAV form plus the one button that actually syncs.
@@ -125,14 +126,22 @@ class _SyncSectionState extends ConsumerState<SyncSection> {
           deviceId: ref.read(deviceIdProvider),
         );
         final ProgressSyncResult result = await sync.sync();
+        final BookmarkSyncResult marks = await BookmarkSync(
+          client: client,
+          store: RepositoryBookmarkStore(
+            bookmarks: ref.read(bookmarkRepositoryProvider),
+            books: ref.read(bookRepositoryProvider),
+          ),
+          deviceId: ref.read(deviceIdProvider),
+        ).sync();
         // gen-l10n emits placeholders in alphabetical order, so this reads
         // (downloaded, revision, uploaded) even though the ARB lists them in
         // a different order. Keep the call in sync with the generated getter.
-        final String summary = strings.syncDone(
-          result.downloaded,
-          result.revision,
-          result.uploaded,
-        );
+        final String summary = <String>[
+          strings.syncDone(result.downloaded, result.revision, result.uploaded),
+          if (marks.uploaded > 0) strings.syncBookmarksUp(marks.uploaded),
+          if (marks.downloaded > 0) strings.syncBookmarksDown(marks.downloaded),
+        ].join(' · ');
         if (mounted) setState(() => _status = summary);
         messenger.showSnackBar(SnackBar(content: Text(summary)));
       } finally {

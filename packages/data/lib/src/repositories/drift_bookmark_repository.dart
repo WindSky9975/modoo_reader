@@ -27,6 +27,12 @@ final class DriftBookmarkRepository implements BookmarkRepository {
   }
 
   @override
+  Future<List<Bookmark>> listAll() async {
+    final List<BookmarkRow> rows = await _db.select(_db.bookmarks).get();
+    return rows.map(_toDomain).toList(growable: false);
+  }
+
+  @override
   Future<int> add(Bookmark bookmark) async {
     await _db
         .into(_db.bookmarks)

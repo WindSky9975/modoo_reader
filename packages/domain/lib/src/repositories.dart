@@ -93,6 +93,9 @@ abstract interface class PageLayoutRepository {
 abstract interface class BookmarkRepository {
   Stream<List<Bookmark>> watchForBook(int bookId);
 
+  /// Every bookmark, for sync and for export.
+  Future<List<Bookmark>> listAll();
+
   /// Returns the row id, whether the row was inserted or updated.
   Future<int> add(Bookmark bookmark);
 
