@@ -228,6 +228,45 @@ class ModooLocalizationsEn extends ModooLocalizations {
   String get settingsTitle => 'Settings';
 
   @override
+  String get backupSection => 'Data';
+
+  @override
+  String get backupExport => 'Export backup';
+
+  @override
+  String get backupExportHint =>
+      'Copy the library, progress, bookmarks, notes and settings into a folder';
+
+  @override
+  String get backupRestore => 'Restore from backup';
+
+  @override
+  String get backupRestoreHint => 'Pick a modoo_reader.sqlite exported earlier';
+
+  @override
+  String backupExported(int books, String path) {
+    return 'Exported $books books to\n$path';
+  }
+
+  @override
+  String backupFailed(String reason) {
+    return 'Backup failed: $reason';
+  }
+
+  @override
+  String get backupNotSqlite => 'That file is not a SQLite database';
+
+  @override
+  String get restoreConfirmTitle => 'Replace the library with this backup?';
+
+  @override
+  String get restoreConfirmMessage =>
+      'The current library is replaced; the old file is kept as a .before-restore copy. Reopen the app afterwards.';
+
+  @override
+  String get restoreDone => 'Restored — reopen the app';
+
+  @override
   String get settingsTheme => 'Theme';
 
   @override

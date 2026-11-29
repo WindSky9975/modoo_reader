@@ -140,6 +140,56 @@ final class LibraryDirectoryProvider extends $FunctionalProvider<Directory, Dire
 
 String _$libraryDirectoryHash() => r'e09098e875d787b49d80b83e4ad8b22ec6ece61f';
 
+/// The SQLite file behind [appDatabaseProvider], set in `main`.
+///
+/// Backups and restores work on the file itself, and only `main` knows where
+/// the platform put it.
+
+@ProviderFor(databaseFile)
+final databaseFileProvider = DatabaseFileProvider._();
+
+/// The SQLite file behind [appDatabaseProvider], set in `main`.
+///
+/// Backups and restores work on the file itself, and only `main` knows where
+/// the platform put it.
+
+final class DatabaseFileProvider extends $FunctionalProvider<File, File, File>
+    with $Provider<File> {
+  /// The SQLite file behind [appDatabaseProvider], set in `main`.
+  ///
+  /// Backups and restores work on the file itself, and only `main` knows where
+  /// the platform put it.
+  DatabaseFileProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'databaseFileProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$databaseFileHash();
+
+  @$internal
+  @override
+  $ProviderElement<File> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+
+  @override
+  File create(Ref ref) {
+    return databaseFile(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(File value) {
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<File>(value));
+  }
+}
+
+String _$databaseFileHash() => r'0ce394cfe75e566399e735df41609ad7cd425edf';
+
 /// Reader preferences as they were when the app started.
 ///
 /// Loaded in `main` so the first frame already uses the saved theme instead of
@@ -240,6 +290,52 @@ final class BookRepositoryProvider
 }
 
 String _$bookRepositoryHash() => r'eee7bc429ef790736095c9656e47692c16e73a40';
+
+/// Exports and restores the library database.
+
+@ProviderFor(backupService)
+final backupServiceProvider = BackupServiceProvider._();
+
+/// Exports and restores the library database.
+
+final class BackupServiceProvider
+    extends $FunctionalProvider<BackupService, BackupService, BackupService>
+    with $Provider<BackupService> {
+  /// Exports and restores the library database.
+  BackupServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'backupServiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$backupServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<BackupService> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  BackupService create(Ref ref) {
+    return backupService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(BackupService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<BackupService>(value),
+    );
+  }
+}
+
+String _$backupServiceHash() => r'd1922016cd9502eb400c7bc42a1e062908e2b6cb';
 
 /// Chapters of one book.
 

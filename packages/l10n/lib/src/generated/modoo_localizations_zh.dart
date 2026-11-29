@@ -222,6 +222,43 @@ class ModooLocalizationsZh extends ModooLocalizations {
   String get settingsTitle => '设置';
 
   @override
+  String get backupSection => '数据';
+
+  @override
+  String get backupExport => '导出备份';
+
+  @override
+  String get backupExportHint => '把书库、进度、书签、批注和阅读设置导出到一个目录';
+
+  @override
+  String get backupRestore => '从备份恢复';
+
+  @override
+  String get backupRestoreHint => '选择之前导出的 modoo_reader.sqlite';
+
+  @override
+  String backupExported(int books, String path) {
+    return '已导出 $books 本书到\n$path';
+  }
+
+  @override
+  String backupFailed(String reason) {
+    return '备份失败：$reason';
+  }
+
+  @override
+  String get backupNotSqlite => '这个文件不是 SQLite 数据库';
+
+  @override
+  String get restoreConfirmTitle => '用备份覆盖当前书库？';
+
+  @override
+  String get restoreConfirmMessage => '当前书库会被替换，旧文件保留为 .before-restore 副本。恢复后需要重新打开应用。';
+
+  @override
+  String get restoreDone => '已恢复，请重新打开应用';
+
+  @override
   String get settingsTheme => '主题';
 
   @override

@@ -17,7 +17,8 @@ Future<void> main() async {
 
   const logger = DeveloperLogger();
   final supportDir = await getApplicationSupportDirectory();
-  final database = AppDatabase.openAt(p.join(supportDir.path, 'modoo_reader.sqlite'));
+  final databaseFile = File(p.join(supportDir.path, 'modoo_reader.sqlite'));
+  final database = AppDatabase.openAt(databaseFile.path);
 
   // Imported books are copied into our own UTF-8 library, so the app never
   // depends on the picker's transient cache path staying alive.
@@ -35,6 +36,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         appDatabaseProvider.overrideWithValue(database),
+        databaseFileProvider.overrideWithValue(databaseFile),
         pluginRegistryProvider.overrideWithValue(registry),
         libraryDirectoryProvider.overrideWithValue(libraryDir),
         initialReaderSettingsProvider.overrideWithValue(settings),

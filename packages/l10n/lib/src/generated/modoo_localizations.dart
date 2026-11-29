@@ -490,6 +490,72 @@ abstract class ModooLocalizations {
   /// **'设置'**
   String get settingsTitle;
 
+  /// Settings section holding backup and restore.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据'**
+  String get backupSection;
+
+  /// Settings row that copies the library database into a folder.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出备份'**
+  String get backupExport;
+
+  /// Subtitle of the export row.
+  ///
+  /// In zh, this message translates to:
+  /// **'把书库、进度、书签、批注和阅读设置导出到一个目录'**
+  String get backupExportHint;
+
+  /// Settings row that replaces the library with a backup file.
+  ///
+  /// In zh, this message translates to:
+  /// **'从备份恢复'**
+  String get backupRestore;
+
+  /// Subtitle of the restore row.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择之前导出的 modoo_reader.sqlite'**
+  String get backupRestoreHint;
+
+  /// Snackbar after a successful export.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导出 {books} 本书到\n{path}'**
+  String backupExported(int books, String path);
+
+  /// Snackbar when the export or restore threw.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份失败：{reason}'**
+  String backupFailed(String reason);
+
+  /// Reason shown when a picked restore file is not a database.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个文件不是 SQLite 数据库'**
+  String get backupNotSqlite;
+
+  /// Confirmation before a restore.
+  ///
+  /// In zh, this message translates to:
+  /// **'用备份覆盖当前书库？'**
+  String get restoreConfirmTitle;
+
+  /// Body of the restore confirmation.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前书库会被替换，旧文件保留为 .before-restore 副本。恢复后需要重新打开应用。'**
+  String get restoreConfirmMessage;
+
+  /// Snackbar after a successful restore.
+  ///
+  /// In zh, this message translates to:
+  /// **'已恢复，请重新打开应用'**
+  String get restoreDone;
+
   /// Label of the theme selector.
   ///
   /// In zh, this message translates to:

@@ -297,6 +297,63 @@
   "@settingsTitle": {
     "description": "Title of the settings tab."
   },
+  "backupSection": "数据",
+  "@backupSection": {
+    "description": "Settings section holding backup and restore."
+  },
+  "backupExport": "导出备份",
+  "@backupExport": {
+    "description": "Settings row that copies the library database into a folder."
+  },
+  "backupExportHint": "把书库、进度、书签、批注和阅读设置导出到一个目录",
+  "@backupExportHint": {
+    "description": "Subtitle of the export row."
+  },
+  "backupRestore": "从备份恢复",
+  "@backupRestore": {
+    "description": "Settings row that replaces the library with a backup file."
+  },
+  "backupRestoreHint": "选择之前导出的 modoo_reader.sqlite",
+  "@backupRestoreHint": {
+    "description": "Subtitle of the restore row."
+  },
+  "backupExported": "已导出 {books} 本书到\n{path}",
+  "@backupExported": {
+    "description": "Snackbar after a successful export.",
+    "placeholders": {
+      "books": {
+        "type": "int"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "backupFailed": "备份失败：{reason}",
+  "@backupFailed": {
+    "description": "Snackbar when the export or restore threw.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "backupNotSqlite": "这个文件不是 SQLite 数据库",
+  "@backupNotSqlite": {
+    "description": "Reason shown when a picked restore file is not a database."
+  },
+  "restoreConfirmTitle": "用备份覆盖当前书库？",
+  "@restoreConfirmTitle": {
+    "description": "Confirmation before a restore."
+  },
+  "restoreConfirmMessage": "当前书库会被替换，旧文件保留为 .before-restore 副本。恢复后需要重新打开应用。",
+  "@restoreConfirmMessage": {
+    "description": "Body of the restore confirmation."
+  },
+  "restoreDone": "已恢复，请重新打开应用",
+  "@restoreDone": {
+    "description": "Snackbar after a successful restore."
+  },
   "settingsTheme": "主题",
   "@settingsTheme": {
     "description": "Label of the theme selector."

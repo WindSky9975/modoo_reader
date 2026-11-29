@@ -10,6 +10,8 @@ import 'package:modoo_reader_engine/modoo_reader_engine.dart';
 import 'package:modoo_ui/modoo_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../features/settings/backup_service.dart';
+
 part 'app_providers.g.dart';
 
 /// Opened once in `main` and overridden there.
@@ -24,6 +26,13 @@ PluginRegistry pluginRegistry(Ref ref) => throw UnimplementedError('override in 
 @Riverpod(keepAlive: true)
 Directory libraryDirectory(Ref ref) => throw UnimplementedError('override in main()');
 
+/// The SQLite file behind [appDatabaseProvider], set in `main`.
+///
+/// Backups and restores work on the file itself, and only `main` knows where
+/// the platform put it.
+@Riverpod(keepAlive: true)
+File databaseFile(Ref ref) => throw UnimplementedError('override in main()');
+
 /// Reader preferences as they were when the app started.
 ///
 /// Loaded in `main` so the first frame already uses the saved theme instead of
@@ -34,6 +43,13 @@ ReaderSettings initialReaderSettings(Ref ref) => throw UnimplementedError('overr
 /// Single entry point to the shelf.
 @Riverpod(keepAlive: true)
 BookRepository bookRepository(Ref ref) => DriftBookRepository(ref.watch(appDatabaseProvider));
+
+/// Exports and restores the library database.
+@Riverpod(keepAlive: true)
+BackupService backupService(Ref ref) => BackupService(
+  database: ref.watch(appDatabaseProvider),
+  databaseFile: ref.watch(databaseFileProvider),
+);
 
 /// Chapters of one book.
 @Riverpod(keepAlive: true)

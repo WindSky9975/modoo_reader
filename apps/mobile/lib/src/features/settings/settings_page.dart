@@ -7,6 +7,7 @@ import 'package:modoo_ui/modoo_ui.dart';
 import '../../providers/app_providers.dart';
 import '../stats/duration_format.dart';
 import '../stats/stats_page.dart';
+import 'backup_section.dart';
 
 /// App-wide settings: reading theme today, typography and sync later.
 class SettingsPage extends ConsumerWidget {
@@ -53,6 +54,8 @@ class SettingsPage extends ConsumerWidget {
               context,
             ).push(MaterialPageRoute<void>(builder: (BuildContext context) => const StatsPage())),
           ),
+          ModooSectionHeader(title: context.l10n.backupSection),
+          const BackupSection(),
         ],
       ),
     );
