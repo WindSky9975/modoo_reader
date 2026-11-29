@@ -58,6 +58,7 @@ dependencies:
     path: ../../plugins/format_txt
   modoo_example_hello:
     path: ../../plugins/example_hello
+  flutter_tts: ^4.2.5
 
 dev_dependencies:
   build_runner: ^2.15.0

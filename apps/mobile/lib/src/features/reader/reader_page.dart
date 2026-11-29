@@ -13,8 +13,10 @@ import 'package:modoo_reader_engine/modoo_reader_engine.dart';
 import 'package:modoo_ui/modoo_ui.dart';
 
 import '../../providers/app_providers.dart';
+import 'listen_sheet.dart';
 import 'notes_markdown.dart';
 import 'reading_session_recorder.dart';
+import 'tts_controller.dart';
 
 /// Paginated reader.
 ///
@@ -356,6 +358,75 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
       _paginateToken++;
     });
     _saveProgress();
+  }
+
+  /// Everything the speech controller needs for the chapter on screen.
+  ///
+  /// Offsets are chapter-relative: a saved progress offset is book-relative, so
+  /// the chapter's `startOffset` is subtracted once, here.
+  ({String title, String text, int from, int chapterIndex})? _listenPayload() {
+    final Chapter? chapter = _chapterAt(_chapterIndex);
+    final String? book = ref.read(bookTextProvider(widget.bookId)).value;
+    if (chapter == null || book == null || book.isEmpty) return null;
+    final int start = chapter.startOffset.clamp(0, book.length);
+    final int nextStart = _chapterIndex + 1 < _chapters.length
+        ? _chapters[_chapterIndex + 1].startOffset
+        : book.length;
+    final int end = nextStart.clamp(start, book.length);
+    final int absolute = _pages.isEmpty
+        ? start
+        : _pages[_pageIndex.clamp(0, _pages.length - 1)].startOffset;
+    return (
+      title: chapter.title,
+      text: book.substring(start, end),
+      from: (absolute - start).clamp(0, end - start),
+      chapterIndex: _chapterIndex,
+    );
+  }
+
+  Future<void> _openListen() async {
+    final ({String title, String text, int from, int chapterIndex})? payload = _listenPayload();
+    if (payload == null) return;
+    await showListenSheet(
+      context,
+      title: payload.title,
+      text: payload.text,
+      from: payload.from,
+      chapterIndex: payload.chapterIndex,
+    );
+  }
+
+  /// Keeps the page in step with the sentence being spoken.
+  void _followSpeech(TtsState speech) {
+    final Chapter? chapter = _chapterAt(speech.chapterIndex);
+    if (chapter == null || !speech.playing) return;
+    final int absolute = chapter.startOffset + speech.segmentStart;
+    final bool sameChapter = speech.chapterIndex == _chapterIndex;
+    final bool visible =
+        sameChapter &&
+        _pageIndex < _pages.length &&
+        absolute >= _pages[_pageIndex].startOffset &&
+        absolute < _pages[_pageIndex].endOffset;
+    if (!visible) _jumpTo(speech.chapterIndex, speech.segmentStart);
+  }
+
+  /// When a chapter is read to the end, carry on with the next one.
+  void _continueListening() {
+    if (_chapterIndex + 1 >= _chapters.length) return;
+    _goToChapter(_chapterIndex + 1);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ({String title, String text, int from, int chapterIndex})? payload = _listenPayload();
+      if (payload == null) return;
+      ref
+          .read(ttsControllerProvider.notifier)
+          .start(
+            title: payload.title,
+            text: payload.text,
+            from: payload.from,
+            chapterIndex: payload.chapterIndex,
+          );
+    });
   }
 
   void _onPageChanged(int index) {
@@ -1178,6 +1249,17 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     final ReaderSettings settings = ref.watch(readerSettingsControllerProvider);
     final String bookTitle = ref.watch(bookByIdProvider(widget.bookId)).value?.title ?? '';
 
+    // Follow the sentence being spoken, and roll into the next chapter when the
+    // current one ends.
+    ref.listen<TtsState>(ttsControllerProvider, (TtsState? previous, TtsState next) {
+      if (!next.playing) {
+        if (previous != null && previous.playing && !next.paused) _continueListening();
+        return;
+      }
+      if (previous?.segmentStart == next.segmentStart) return;
+      _followSpeech(next);
+    });
+
     if (chapters.hasValue) {
       _chapters = chapters.requireValue;
       if (_restored && _chapters.isNotEmpty && _chapterIndex >= _chapters.length) {
@@ -1580,9 +1662,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
                   _ChromeAction(
                     icon: Icons.headphones_outlined,
                     label: context.l10n.listen,
-                    onTap: () => ScaffoldMessenger.of(
-                      context,
-                    ).showSnackBar(SnackBar(content: Text(context.l10n.listenComingSoon))),
+                    onTap: _openListen,
                   ),
                   _ChromeAction(
                     icon: Icons.nightlight_outlined,

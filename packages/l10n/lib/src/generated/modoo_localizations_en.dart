@@ -176,6 +176,26 @@ class ModooLocalizationsEn extends ModooLocalizations {
   String get listenComingSoon => 'Text to speech arrives with the plugin SDK (M4)';
 
   @override
+  String get listenWaiting => 'Getting ready…';
+
+  @override
+  String listenFailed(String message) {
+    return 'Reading failed: $message';
+  }
+
+  @override
+  String get listenPlay => 'Play';
+
+  @override
+  String get listenPause => 'Pause';
+
+  @override
+  String get listenStop => 'Stop';
+
+  @override
+  String get listenRate => 'Rate';
+
+  @override
   String get pageTurnNone => 'None';
 
   @override

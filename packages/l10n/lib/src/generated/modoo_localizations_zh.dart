@@ -174,6 +174,26 @@ class ModooLocalizationsZh extends ModooLocalizations {
   String get listenComingSoon => '听书将在 M4 插件 SDK 之后提供';
 
   @override
+  String get listenWaiting => '准备朗读…';
+
+  @override
+  String listenFailed(String message) {
+    return '朗读失败：$message';
+  }
+
+  @override
+  String get listenPlay => '播放';
+
+  @override
+  String get listenPause => '暂停';
+
+  @override
+  String get listenStop => '停止';
+
+  @override
+  String get listenRate => '语速';
+
+  @override
   String get pageTurnNone => '无动画';
 
   @override

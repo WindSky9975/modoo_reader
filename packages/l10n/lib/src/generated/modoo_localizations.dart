@@ -400,6 +400,42 @@ abstract class ModooLocalizations {
   /// **'听书将在 M4 插件 SDK 之后提供'**
   String get listenComingSoon;
 
+  /// Shown in the listen sheet before the first sentence starts.
+  ///
+  /// In zh, this message translates to:
+  /// **'准备朗读…'**
+  String get listenWaiting;
+
+  /// Shown when the platform speech engine reports an error.
+  ///
+  /// In zh, this message translates to:
+  /// **'朗读失败：{message}'**
+  String listenFailed(String message);
+
+  /// Start or resume reading aloud.
+  ///
+  /// In zh, this message translates to:
+  /// **'播放'**
+  String get listenPlay;
+
+  /// Pause reading aloud.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停'**
+  String get listenPause;
+
+  /// Stop reading aloud and dismiss progress.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止'**
+  String get listenStop;
+
+  /// Label of the speech rate slider.
+  ///
+  /// In zh, this message translates to:
+  /// **'语速'**
+  String get listenRate;
+
   /// Page turn mode: jump straight to the next page.
   ///
   /// In zh, this message translates to:

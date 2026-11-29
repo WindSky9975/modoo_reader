@@ -187,4 +187,48 @@ void main() {
       expect(squeezeRuns(''), isEmpty);
     });
   });
+
+  group('ttsSegments', () {
+    test('splits after sentence ends and keeps every offset usable', () {
+      const String text = '第一句。第二句！第三句？';
+      final List<TtsSegment> segments = ttsSegments(text);
+
+      expect(segments, <TtsSegment>[
+        const TtsSegment(start: 0, end: 4),
+        const TtsSegment(start: 4, end: 8),
+        const TtsSegment(start: 8, end: 12),
+      ]);
+      for (final TtsSegment segment in segments) {
+        expect(segment.textIn(text), isNotEmpty);
+      }
+    });
+
+    test('keeps closing quotes with the sentence they close', () {
+      const String text = '他说：“你好。”然后走了。';
+      final List<TtsSegment> segments = ttsSegments(text);
+
+      expect(segments.first.textIn(text), '他说：“你好。”');
+      expect(segments.last.textIn(text), '然后走了。');
+    });
+
+    test('hard splits a paragraph with no punctuation', () {
+      final String text = '甲' * 200;
+      final List<TtsSegment> segments = ttsSegments(text);
+
+      expect(segments.length, 3);
+      expect(segments.first.end - segments.first.start, 80);
+      expect(segments.last.end, text.length);
+      expect(ttsSegments(''), isEmpty);
+    });
+
+    test('finds the segment holding an offset, clamping past the end', () {
+      const String text = '一二三。四五六。';
+      final List<TtsSegment> segments = ttsSegments(text);
+
+      expect(ttsSegmentIndexFor(segments, 0), 0);
+      expect(ttsSegmentIndexFor(segments, 5), 1);
+      expect(ttsSegmentIndexFor(segments, 999), 1);
+      expect(ttsSegmentIndexFor(const <TtsSegment>[], 3), 0);
+    });
+  });
 }

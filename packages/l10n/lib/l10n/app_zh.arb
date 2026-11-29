@@ -226,6 +226,35 @@
   "@listenComingSoon": {
     "description": "Shown when text-to-speech is not available yet."
   },
+  "listenWaiting": "准备朗读…",
+  "@listenWaiting": {
+    "description": "Shown in the listen sheet before the first sentence starts."
+  },
+  "listenFailed": "朗读失败：{message}",
+  "@listenFailed": {
+    "description": "Shown when the platform speech engine reports an error.",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "listenPlay": "播放",
+  "@listenPlay": {
+    "description": "Start or resume reading aloud."
+  },
+  "listenPause": "暂停",
+  "@listenPause": {
+    "description": "Pause reading aloud."
+  },
+  "listenStop": "停止",
+  "@listenStop": {
+    "description": "Stop reading aloud and dismiss progress."
+  },
+  "listenRate": "语速",
+  "@listenRate": {
+    "description": "Label of the speech rate slider."
+  },
   "pageTurnNone": "无动画",
   "@pageTurnNone": {
     "description": "Page turn mode: jump straight to the next page."

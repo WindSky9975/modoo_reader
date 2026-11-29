@@ -89,6 +89,19 @@
   "pageTurnHorizontal": "Horizontal",
   "listen": "Listen",
   "listenComingSoon": "Text to speech arrives with the plugin SDK (M4)",
+  "listenWaiting": "Getting ready…",
+  "listenFailed": "Reading failed: {message}",
+  "@listenFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "listenPlay": "Play",
+  "listenPause": "Pause",
+  "listenStop": "Stop",
+  "listenRate": "Rate",
   "pageTurnNone": "None",
   "pageTurnCover": "Cover",
   "previousChapter": "Previous",
