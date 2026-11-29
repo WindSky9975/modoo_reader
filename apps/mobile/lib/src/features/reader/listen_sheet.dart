@@ -66,7 +66,11 @@ class _ListenSheetState extends ConsumerState<_ListenSheet> {
   Widget build(BuildContext context) {
     final TtsState state = ref.watch(ttsControllerProvider);
     final ModooLocalizations strings = context.l10n;
-    final String spoken = state.segmentEnd > state.segmentStart
+    // The controller may have moved on to the next chapter since this sheet was
+    // opened, so the header follows the controller rather than the arguments.
+    final bool sameChapter = state.chapterIndex == widget.chapterIndex;
+    final String title = state.title.isNotEmpty ? state.title : widget.title;
+    final String spoken = sameChapter && state.segmentEnd > state.segmentStart
         ? widget.text.substring(
             state.segmentStart.clamp(0, widget.text.length),
             state.segmentEnd.clamp(0, widget.text.length),
@@ -86,7 +90,7 @@ class _ListenSheetState extends ConsumerState<_ListenSheet> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    widget.title,
+                    title,
                     style: Theme.of(context).textTheme.titleMedium,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
