@@ -96,14 +96,16 @@ jobs:
           EOF
 
       - name: Build the release APKs
+        working-directory: apps/mobile
         run: |
           flutter build apk --release --split-per-abi
-          ls -lh apps/mobile/build/app/outputs/flutter-apk/
+          ls -lh build/app/outputs/flutter-apk/
 
       - name: Report the size budget
+        working-directory: apps/mobile
         run: |
           failed=0
-          for apk in apps/mobile/build/app/outputs/flutter-apk/*-release.apk; do
+          for apk in build/app/outputs/flutter-apk/*-release.apk; do
             bytes=$(stat -c%s "$apk")
             mb=$((bytes / 1000 / 1000))
             name=$(basename "$apk")
