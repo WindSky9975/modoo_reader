@@ -141,4 +141,86 @@ void main() {
     await tester.pumpAndSettle();
     await database.close();
   });
+
+  testWidgets('the shelf is announced as a list of buttons', (WidgetTester tester) async {
+    final database = AppDatabase.memory();
+    await DriftBookRepository(database).insert(
+      Book(
+        id: 0,
+        title: 'A Test Book',
+        formatId: 'txt',
+        filePath: '/tmp/a-test-book.txt',
+        fileSizeBytes: 42,
+        addedAt: DateTime.utc(2026),
+        chapterCount: 3,
+      ),
+    );
+    final registry = PluginRegistry(plugins: const <ModooPlugin>[], logger: const SilentLogger());
+    final SemanticsHandle handle = tester.ensureSemantics();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          pluginRegistryProvider.overrideWithValue(registry),
+          initialReaderSettingsProvider.overrideWithValue(ReaderSettings.defaults),
+          settingsRepositoryProvider.overrideWithValue(DriftSettingsRepository(database)),
+        ],
+        child: const ModooApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // TalkBack reads the cover's own text through the tile, so the label has to
+    // carry the title and the format rather than a bare "button".
+    expect(
+      tester.getSemantics(find.text('A Test Book')),
+      isSemantics(label: 'A Test Book\nTXT · 3 chapters', isButton: true),
+    );
+
+    handle.dispose();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await database.close();
+  });
+
+  testWidgets('the shelf survives a 2x system text scale', (WidgetTester tester) async {
+    final database = AppDatabase.memory();
+    await DriftBookRepository(database).insert(
+      Book(
+        id: 0,
+        title: 'A Test Book',
+        formatId: 'txt',
+        filePath: '/tmp/a-test-book.txt',
+        fileSizeBytes: 42,
+        addedAt: DateTime.utc(2026),
+        chapterCount: 3,
+      ),
+    );
+    final registry = PluginRegistry(plugins: const <ModooPlugin>[], logger: const SilentLogger());
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          pluginRegistryProvider.overrideWithValue(registry),
+          initialReaderSettingsProvider.overrideWithValue(ReaderSettings.defaults),
+          settingsRepositoryProvider.overrideWithValue(DriftSettingsRepository(database)),
+        ],
+        child: const ModooApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Nothing may overflow: a RenderFlex overflow throws in a test and would
+    // also clip the title for users who need the larger type.
+    expect(tester.takeException(), isNull);
+    expect(find.text('A Test Book'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await database.close();
+  });
 }

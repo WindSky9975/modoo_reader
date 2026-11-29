@@ -6,5 +6,6 @@ library;
 
 export 'src/pagination/text_layout_engine.dart';
 export 'src/theme/app_theme.dart';
+export 'src/theme/contrast.dart';
 export 'src/widgets/modoo_empty_state.dart';
 export 'src/widgets/modoo_section_header.dart';

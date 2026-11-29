@@ -169,5 +169,10 @@
   },
   "statsEmpty": "No reading yet. Read for a while and it shows up here.",
   "statsLastDays": "Last 7 days",
+  "previousPage": "Previous page",
+  "nextPage": "Next page",
+  "readerPageLabel": "{chapter}, page {page} of {total}",
+  "readerGestureHint": "Double tap for controls; previous and next page are in the actions menu",
+  "moreActions": "More",
   "errorGeneric": "Something went wrong"
 }

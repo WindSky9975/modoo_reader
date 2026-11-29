@@ -652,6 +652,36 @@ abstract class ModooLocalizations {
   /// **'最近 7 天'**
   String get statsLastDays;
 
+  /// Semantics action that turns back one page.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一页'**
+  String get previousPage;
+
+  /// Semantics action that turns forward one page.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一页'**
+  String get nextPage;
+
+  /// Screen reader label of the page currently on screen.
+  ///
+  /// In zh, this message translates to:
+  /// **'{chapter}，第 {page} / {total} 页'**
+  String readerPageLabel(String chapter, int page, int total);
+
+  /// Hint announced with the reading page.
+  ///
+  /// In zh, this message translates to:
+  /// **'轻点显示菜单；上一页、下一页在操作菜单里'**
+  String get readerGestureHint;
+
+  /// Tooltip of the overflow menu button.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多'**
+  String get moreActions;
+
   /// Generic error headline; details stay in the log.
   ///
   /// In zh, this message translates to:

@@ -258,88 +258,96 @@ final class _BookTile extends ConsumerWidget {
     };
     final bool started = progress.value != null;
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      onTap: onTap,
-      onLongPress: onLongPress,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              child: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  _BookCover(title: book.title),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: LinearProgressIndicator(
-                      value: fraction,
-                      minHeight: 3,
-                      backgroundColor: Colors.black12,
-                    ),
-                  ),
-                  if (started)
+    return Semantics(
+      button: true,
+      selected: selecting ? selected : null,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    _BookCover(title: book.title),
                     Positioned(
-                      right: AppSpacing.sm,
-                      bottom: AppSpacing.sm,
-                      child: Text(
-                        '${progress.value!.chapterIndex + 1}/${book.chapterCount}',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Colors.white,
-                          shadows: const <Shadow>[Shadow(blurRadius: 4, color: Colors.black54)],
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      // Decorative: the "2/3" badge already says where the
+                      // reader is; the bar would only add a bare percentage.
+                      child: ExcludeSemantics(
+                        child: LinearProgressIndicator(
+                          value: fraction,
+                          minHeight: 3,
+                          backgroundColor: Colors.black12,
                         ),
                       ),
                     ),
-                  if (selecting)
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: selected ? 0.32 : 0),
-                          border: Border.all(
-                            color: selected
-                                ? Theme.of(context).colorScheme.primary
-                                : Colors.transparent,
-                            width: 3,
+                    if (started)
+                      Positioned(
+                        right: AppSpacing.sm,
+                        bottom: AppSpacing.sm,
+                        child: Text(
+                          '${progress.value!.chapterIndex + 1}/${book.chapterCount}',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: Colors.white,
+                            shadows: const <Shadow>[Shadow(blurRadius: 4, color: Colors.black54)],
                           ),
-                          borderRadius: BorderRadius.circular(AppRadius.md),
                         ),
                       ),
-                    ),
-                  if (selected)
-                    Positioned(
-                      top: AppSpacing.sm,
-                      right: AppSpacing.sm,
-                      child: Icon(
-                        Icons.check_circle,
-                        color: Theme.of(context).colorScheme.primary,
-                        size: 22,
+                    if (selecting)
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: selected ? 0.32 : 0),
+                            border: Border.all(
+                              color: selected
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Colors.transparent,
+                              width: 3,
+                            ),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                          ),
+                        ),
                       ),
-                    ),
-                ],
+                    if (selected)
+                      Positioned(
+                        top: AppSpacing.sm,
+                        right: AppSpacing.sm,
+                        child: Icon(
+                          Icons.check_circle,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 22,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            book.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            '${book.formatId.toUpperCase()} · ${context.l10n.chaptersCount(book.chapterCount)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              book.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '${book.formatId.toUpperCase()} · ${context.l10n.chaptersCount(book.chapterCount)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -375,11 +383,15 @@ final class _BookCover extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Align(
           alignment: Alignment.topLeft,
-          child: Text(
-            title.characters.isEmpty ? '?' : title.characters.first,
-            style: Theme.of(context).textTheme.displaySmall?.copyWith(
-              color: Colors.white.withValues(alpha: 0.9),
-              fontWeight: FontWeight.w600,
+          // Decorative: the initial repeats the first letter of the title that
+          // the tile already announces, so screen readers must skip it.
+          child: ExcludeSemantics(
+            child: Text(
+              title.characters.isEmpty ? '?' : title.characters.first,
+              style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                color: Colors.white.withValues(alpha: 0.9),
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ),

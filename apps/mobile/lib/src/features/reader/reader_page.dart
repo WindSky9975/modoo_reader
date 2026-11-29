@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:modoo_domain/modoo_domain.dart';
 import 'package:modoo_l10n/modoo_l10n.dart';
@@ -579,6 +580,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     // swipe.
     // Opaque: in cover mode this page slides across the one underneath, and a
     // transparent sheet would show both texts at once.
+    final bool screenReader = SemanticsBinding.instance.semanticsEnabled;
+    final Widget pageText = Text(
+      text.substring(from, to).trim(),
+      // Same style and alignment the paginator measured with, otherwise page
+      // breaks drift from the glyphs.
+      style: readerTextStyle(spec),
+      textAlign: readerTextAlign(spec),
+    );
     final Widget body = ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: Padding(
@@ -593,39 +602,53 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
         ),
         child: SizedBox.expand(
           // Long-press selects text and the platform menu offers copy; taps
-          // still reach the Listener above.
-          child: SelectionArea(
-            child: Text(
-              text.substring(from, to).trim(),
-              // Same style and alignment the paginator measured with, otherwise
-              // page breaks drift from the glyphs.
-              style: readerTextStyle(spec),
-              textAlign: readerTextAlign(spec),
-            ),
-          ),
+          // still reach the Listener above. A screen reader gets the plain
+          // text instead: `SelectionArea` answers its own double tap with the
+          // selection toolbar, which would hide the reader menu from TalkBack.
+          child: screenReader ? pageText : SelectionArea(child: pageText),
         ),
       ),
     );
     if (!interactive) return body;
-    return Listener(
-      onPointerDown: (PointerDownEvent event) => _tapOrigin = event.localPosition,
-      onPointerUp: (PointerUpEvent event) {
-        final Offset? origin = _tapOrigin;
-        _tapOrigin = null;
-        if (origin == null) return;
-        if ((event.localPosition - origin).distance > _tapSlop) return;
-        final double x = event.localPosition.dx;
-        if (x < constraints.maxWidth * 0.3) {
-          _flip(-1);
-        } else if (x > constraints.maxWidth * 0.7) {
-          _flip(1);
-        } else {
-          // Middle tap toggles the immersive chrome, like the reference reader.
-          _toggleChrome();
-        }
+    // Screen readers get one node per page with the page actions attached: the
+    // three invisible tap zones below are useless to TalkBack on their own.
+    final ModooLocalizations strings = context.l10n;
+    final String chapterTitle = _chapters.isEmpty
+        ? ''
+        : _chapters[_chapterIndex.clamp(0, _chapters.length - 1)].title;
+    final int pageNumber = math.min(_pageIndex, math.max(0, _pages.length - 1)) + 1;
+    return Semantics(
+      container: true,
+      hint: strings.readerGestureHint,
+      label: strings.readerPageLabel(chapterTitle, pageNumber, _pages.length),
+      onTap: _toggleChrome,
+      customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
+        CustomSemanticsAction(label: strings.previousPage): () => _flip(-1),
+        CustomSemanticsAction(label: strings.nextPage): () => _flip(1),
       },
-      onPointerCancel: (PointerCancelEvent event) => _tapOrigin = null,
-      child: body,
+      child: Listener(
+        onPointerDown: (PointerDownEvent event) => _tapOrigin = event.localPosition,
+        onPointerUp: (PointerUpEvent event) {
+          final Offset? origin = _tapOrigin;
+          _tapOrigin = null;
+          if (origin == null) return;
+          // With a screen reader the semantic action already handled the tap;
+          // running the zones too would toggle the chrome twice and cancel out.
+          if (screenReader) return;
+          if ((event.localPosition - origin).distance > _tapSlop) return;
+          final double x = event.localPosition.dx;
+          if (x < constraints.maxWidth * 0.3) {
+            _flip(-1);
+          } else if (x > constraints.maxWidth * 0.7) {
+            _flip(1);
+          } else {
+            // Middle tap toggles the immersive chrome, like the reference reader.
+            _toggleChrome();
+          }
+        },
+        onPointerCancel: (PointerCancelEvent event) => _tapOrigin = null,
+        child: body,
+      ),
     );
   }
 
@@ -1100,7 +1123,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
               icon: const Icon(Icons.search),
             ),
             PopupMenuButton<void>(
-              tooltip: context.l10n.readerSettings,
+              tooltip: context.l10n.moreActions,
               itemBuilder: (BuildContext context) => <PopupMenuEntry<void>>[
                 PopupMenuItem<void>(
                   enabled: _pages.isNotEmpty,

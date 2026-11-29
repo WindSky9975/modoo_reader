@@ -319,5 +319,23 @@ class ModooLocalizationsEn extends ModooLocalizations {
   String get statsLastDays => 'Last 7 days';
 
   @override
+  String get previousPage => 'Previous page';
+
+  @override
+  String get nextPage => 'Next page';
+
+  @override
+  String readerPageLabel(String chapter, int page, int total) {
+    return '$chapter, page $page of $total';
+  }
+
+  @override
+  String get readerGestureHint =>
+      'Double tap for controls; previous and next page are in the actions menu';
+
+  @override
+  String get moreActions => 'More';
+
+  @override
   String get errorGeneric => 'Something went wrong';
 }

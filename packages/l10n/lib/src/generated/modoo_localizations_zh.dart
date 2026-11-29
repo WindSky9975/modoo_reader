@@ -313,5 +313,22 @@ class ModooLocalizationsZh extends ModooLocalizations {
   String get statsLastDays => '最近 7 天';
 
   @override
+  String get previousPage => '上一页';
+
+  @override
+  String get nextPage => '下一页';
+
+  @override
+  String readerPageLabel(String chapter, int page, int total) {
+    return '$chapter，第 $page / $total 页';
+  }
+
+  @override
+  String get readerGestureHint => '轻点显示菜单；上一页、下一页在操作菜单里';
+
+  @override
+  String get moreActions => '更多';
+
+  @override
   String get errorGeneric => '出了点问题';
 }
