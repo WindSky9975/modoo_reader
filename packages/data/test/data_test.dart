@@ -250,7 +250,17 @@ void main() {
     expect(await settings.read(), ReaderSettings.defaults);
 
     await settings.save(
-      const ReaderSettings(fontSize: 40, lineHeight: 5, themeId: 'night', pageTurnId: 'none'),
+      const ReaderSettings(
+        fontSize: 40,
+        lineHeight: 5,
+        themeId: 'night',
+        pageTurnId: 'none',
+        fontFamilyId: 'serif',
+        paragraphSpacing: 1.2,
+        firstLineIndent: 1,
+        horizontalPadding: 32,
+        textAlignId: 'justify',
+      ),
     );
 
     final stored = await settings.read();
@@ -258,6 +268,13 @@ void main() {
     expect(stored.lineHeight, 2.4);
     expect(stored.themeId, 'night');
     expect(stored.pageTurnId, 'none');
+    // The typography fields are the ones that silently reset when a field is
+    // missing from the JSON payload, so assert every one of them.
+    expect(stored.fontFamilyId, 'serif');
+    expect(stored.paragraphSpacing, 1.2);
+    expect(stored.firstLineIndent, 1);
+    expect(stored.horizontalPadding, 32);
+    expect(stored.textAlignId, 'justify');
   });
 
   test('deleting every page layout of a book keeps other books intact', () async {

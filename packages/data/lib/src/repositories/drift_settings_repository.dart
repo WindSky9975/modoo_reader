@@ -30,6 +30,17 @@ final class DriftSettingsRepository implements SettingsRepository {
       lineHeight: _double(decoded['lineHeight'], ReaderSettings.defaults.lineHeight),
       themeId: _string(decoded['themeId'], ReaderSettings.defaults.themeId),
       pageTurnId: _string(decoded['pageTurnId'], ReaderSettings.defaults.pageTurnId),
+      fontFamilyId: _string(decoded['fontFamilyId'], ReaderSettings.defaults.fontFamilyId),
+      paragraphSpacing: _double(
+        decoded['paragraphSpacing'],
+        ReaderSettings.defaults.paragraphSpacing,
+      ),
+      firstLineIndent: _double(decoded['firstLineIndent'], ReaderSettings.defaults.firstLineIndent),
+      horizontalPadding: _double(
+        decoded['horizontalPadding'],
+        ReaderSettings.defaults.horizontalPadding,
+      ),
+      textAlignId: _string(decoded['textAlignId'], ReaderSettings.defaults.textAlignId),
     ).normalized();
   }
 
@@ -46,6 +57,11 @@ final class DriftSettingsRepository implements SettingsRepository {
               'lineHeight': value.lineHeight,
               'themeId': value.themeId,
               'pageTurnId': value.pageTurnId,
+              'fontFamilyId': value.fontFamilyId,
+              'paragraphSpacing': value.paragraphSpacing,
+              'firstLineIndent': value.firstLineIndent,
+              'horizontalPadding': value.horizontalPadding,
+              'textAlignId': value.textAlignId,
             }),
           ),
         );
