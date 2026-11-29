@@ -15,8 +15,7 @@ final appDatabaseProvider = AppDatabaseProvider._();
 
 /// Opened once in `main` and overridden there.
 
-final class AppDatabaseProvider
-    extends $FunctionalProvider<AppDatabase, AppDatabase, AppDatabase>
+final class AppDatabaseProvider extends $FunctionalProvider<AppDatabase, AppDatabase, AppDatabase>
     with $Provider<AppDatabase> {
   /// Opened once in `main` and overridden there.
   AppDatabaseProvider._()
@@ -107,8 +106,7 @@ final libraryDirectoryProvider = LibraryDirectoryProvider._();
 
 /// Where imported book copies live; created in `main` and overridden there.
 
-final class LibraryDirectoryProvider
-    extends $FunctionalProvider<Directory, Directory, Directory>
+final class LibraryDirectoryProvider extends $FunctionalProvider<Directory, Directory, Directory>
     with $Provider<Directory> {
   /// Where imported book copies live; created in `main` and overridden there.
   LibraryDirectoryProvider._()
@@ -127,8 +125,7 @@ final class LibraryDirectoryProvider
 
   @$internal
   @override
-  $ProviderElement<Directory> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<Directory> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   Directory create(Ref ref) {
@@ -137,10 +134,7 @@ final class LibraryDirectoryProvider
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(Directory value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<Directory>(value),
-    );
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<Directory>(value));
   }
 }
 
@@ -181,8 +175,7 @@ final class DatabaseFileProvider extends $FunctionalProvider<File, File, File>
 
   @$internal
   @override
-  $ProviderElement<File> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<File> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   File create(Ref ref) {
@@ -191,10 +184,7 @@ final class DatabaseFileProvider extends $FunctionalProvider<File, File, File>
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(File value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<File>(value),
-    );
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<File>(value));
   }
 }
 
@@ -253,8 +243,7 @@ final class InitialReaderSettingsProvider
   }
 }
 
-String _$initialReaderSettingsHash() =>
-    r'85734c023fb6b4835d57b868b4ff5aea58b407db';
+String _$initialReaderSettingsHash() => r'85734c023fb6b4835d57b868b4ff5aea58b407db';
 
 /// Single entry point to the shelf.
 
@@ -356,12 +345,7 @@ final chapterRepositoryProvider = ChapterRepositoryProvider._();
 /// Chapters of one book.
 
 final class ChapterRepositoryProvider
-    extends
-        $FunctionalProvider<
-          ChapterRepository,
-          ChapterRepository,
-          ChapterRepository
-        >
+    extends $FunctionalProvider<ChapterRepository, ChapterRepository, ChapterRepository>
     with $Provider<ChapterRepository> {
   /// Chapters of one book.
   ChapterRepositoryProvider._()
@@ -380,9 +364,8 @@ final class ChapterRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<ChapterRepository> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<ChapterRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   ChapterRepository create(Ref ref) {
@@ -408,12 +391,7 @@ final progressRepositoryProvider = ProgressRepositoryProvider._();
 /// Reading positions, one per book.
 
 final class ProgressRepositoryProvider
-    extends
-        $FunctionalProvider<
-          ProgressRepository,
-          ProgressRepository,
-          ProgressRepository
-        >
+    extends $FunctionalProvider<ProgressRepository, ProgressRepository, ProgressRepository>
     with $Provider<ProgressRepository> {
   /// Reading positions, one per book.
   ProgressRepositoryProvider._()
@@ -432,9 +410,8 @@ final class ProgressRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<ProgressRepository> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<ProgressRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   ProgressRepository create(Ref ref) {
@@ -450,8 +427,7 @@ final class ProgressRepositoryProvider
   }
 }
 
-String _$progressRepositoryHash() =>
-    r'eb9fc8dcc51f379088e3b31d9fe0422cac1043bc';
+String _$progressRepositoryHash() => r'eb9fc8dcc51f379088e3b31d9fe0422cac1043bc';
 
 /// Persisted reader preferences.
 
@@ -461,12 +437,7 @@ final settingsRepositoryProvider = SettingsRepositoryProvider._();
 /// Persisted reader preferences.
 
 final class SettingsRepositoryProvider
-    extends
-        $FunctionalProvider<
-          SettingsRepository,
-          SettingsRepository,
-          SettingsRepository
-        >
+    extends $FunctionalProvider<SettingsRepository, SettingsRepository, SettingsRepository>
     with $Provider<SettingsRepository> {
   /// Persisted reader preferences.
   SettingsRepositoryProvider._()
@@ -485,9 +456,8 @@ final class SettingsRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<SettingsRepository> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<SettingsRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   SettingsRepository create(Ref ref) {
@@ -503,8 +473,7 @@ final class SettingsRepositoryProvider
   }
 }
 
-String _$settingsRepositoryHash() =>
-    r'0eda22c9c7a5e68c8661bf58b528d73264ef9a19';
+String _$settingsRepositoryHash() => r'0eda22c9c7a5e68c8661bf58b528d73264ef9a19';
 
 /// Pagination cache; a miss only costs one re-layout.
 
@@ -514,12 +483,7 @@ final pageLayoutRepositoryProvider = PageLayoutRepositoryProvider._();
 /// Pagination cache; a miss only costs one re-layout.
 
 final class PageLayoutRepositoryProvider
-    extends
-        $FunctionalProvider<
-          PageLayoutRepository,
-          PageLayoutRepository,
-          PageLayoutRepository
-        >
+    extends $FunctionalProvider<PageLayoutRepository, PageLayoutRepository, PageLayoutRepository>
     with $Provider<PageLayoutRepository> {
   /// Pagination cache; a miss only costs one re-layout.
   PageLayoutRepositoryProvider._()
@@ -538,9 +502,8 @@ final class PageLayoutRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<PageLayoutRepository> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<PageLayoutRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   PageLayoutRepository create(Ref ref) {
@@ -556,8 +519,7 @@ final class PageLayoutRepositoryProvider
   }
 }
 
-String _$pageLayoutRepositoryHash() =>
-    r'ddffd087735b2c4522acb82c541d445bd524ab32';
+String _$pageLayoutRepositoryHash() => r'ddffd087735b2c4522acb82c541d445bd524ab32';
 
 /// Saved spots inside books.
 
@@ -567,12 +529,7 @@ final bookmarkRepositoryProvider = BookmarkRepositoryProvider._();
 /// Saved spots inside books.
 
 final class BookmarkRepositoryProvider
-    extends
-        $FunctionalProvider<
-          BookmarkRepository,
-          BookmarkRepository,
-          BookmarkRepository
-        >
+    extends $FunctionalProvider<BookmarkRepository, BookmarkRepository, BookmarkRepository>
     with $Provider<BookmarkRepository> {
   /// Saved spots inside books.
   BookmarkRepositoryProvider._()
@@ -591,9 +548,8 @@ final class BookmarkRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<BookmarkRepository> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<BookmarkRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   BookmarkRepository create(Ref ref) {
@@ -609,8 +565,7 @@ final class BookmarkRepositoryProvider
   }
 }
 
-String _$bookmarkRepositoryHash() =>
-    r'133988f76c368d2dc1e8d491def9acd30636e258';
+String _$bookmarkRepositoryHash() => r'133988f76c368d2dc1e8d491def9acd30636e258';
 
 /// The reader's own paragraph notes.
 
@@ -620,12 +575,7 @@ final annotationRepositoryProvider = AnnotationRepositoryProvider._();
 /// The reader's own paragraph notes.
 
 final class AnnotationRepositoryProvider
-    extends
-        $FunctionalProvider<
-          AnnotationRepository,
-          AnnotationRepository,
-          AnnotationRepository
-        >
+    extends $FunctionalProvider<AnnotationRepository, AnnotationRepository, AnnotationRepository>
     with $Provider<AnnotationRepository> {
   /// The reader's own paragraph notes.
   AnnotationRepositoryProvider._()
@@ -644,9 +594,8 @@ final class AnnotationRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<AnnotationRepository> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<AnnotationRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   AnnotationRepository create(Ref ref) {
@@ -662,8 +611,7 @@ final class AnnotationRepositoryProvider
   }
 }
 
-String _$annotationRepositoryHash() =>
-    r'fa35a76735be719e0f80e3d2507e7c019f5fce0c';
+String _$annotationRepositoryHash() => r'fa35a76735be719e0f80e3d2507e7c019f5fce0c';
 
 /// Reading sessions, the raw material for the statistics screen.
 
@@ -673,8 +621,7 @@ final statsRepositoryProvider = StatsRepositoryProvider._();
 /// Reading sessions, the raw material for the statistics screen.
 
 final class StatsRepositoryProvider
-    extends
-        $FunctionalProvider<StatsRepository, StatsRepository, StatsRepository>
+    extends $FunctionalProvider<StatsRepository, StatsRepository, StatsRepository>
     with $Provider<StatsRepository> {
   /// Reading sessions, the raw material for the statistics screen.
   StatsRepositoryProvider._()
@@ -720,12 +667,7 @@ final syncConfigRepositoryProvider = SyncConfigRepositoryProvider._();
 /// WebDAV endpoint and credentials. Kept in `app_settings`, one JSON row.
 
 final class SyncConfigRepositoryProvider
-    extends
-        $FunctionalProvider<
-          SyncConfigRepository,
-          SyncConfigRepository,
-          SyncConfigRepository
-        >
+    extends $FunctionalProvider<SyncConfigRepository, SyncConfigRepository, SyncConfigRepository>
     with $Provider<SyncConfigRepository> {
   /// WebDAV endpoint and credentials. Kept in `app_settings`, one JSON row.
   SyncConfigRepositoryProvider._()
@@ -744,9 +686,8 @@ final class SyncConfigRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<SyncConfigRepository> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<SyncConfigRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   SyncConfigRepository create(Ref ref) {
@@ -762,8 +703,7 @@ final class SyncConfigRepositoryProvider
   }
 }
 
-String _$syncConfigRepositoryHash() =>
-    r'97fb874bc12bdd80839255817bec16219c0ebcab';
+String _$syncConfigRepositoryHash() => r'97fb874bc12bdd80839255817bec16219c0ebcab';
 
 /// The saved configuration, loaded once per launch.
 
@@ -773,12 +713,7 @@ final syncConfigProvider = SyncConfigProvider._();
 /// The saved configuration, loaded once per launch.
 
 final class SyncConfigProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<SyncConfig>,
-          SyncConfig,
-          FutureOr<SyncConfig>
-        >
+    extends $FunctionalProvider<AsyncValue<SyncConfig>, SyncConfig, FutureOr<SyncConfig>>
     with $FutureModifier<SyncConfig>, $FutureProvider<SyncConfig> {
   /// The saved configuration, loaded once per launch.
   SyncConfigProvider._()
@@ -816,12 +751,7 @@ final sourceRulesRepositoryProvider = SourceRulesRepositoryProvider._();
 /// Book-source rules as the user imported them (raw JSON text).
 
 final class SourceRulesRepositoryProvider
-    extends
-        $FunctionalProvider<
-          SourceRulesRepository,
-          SourceRulesRepository,
-          SourceRulesRepository
-        >
+    extends $FunctionalProvider<SourceRulesRepository, SourceRulesRepository, SourceRulesRepository>
     with $Provider<SourceRulesRepository> {
   /// Book-source rules as the user imported them (raw JSON text).
   SourceRulesRepositoryProvider._()
@@ -840,9 +770,8 @@ final class SourceRulesRepositoryProvider
 
   @$internal
   @override
-  $ProviderElement<SourceRulesRepository> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<SourceRulesRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
 
   @override
   SourceRulesRepository create(Ref ref) {
@@ -858,8 +787,7 @@ final class SourceRulesRepositoryProvider
   }
 }
 
-String _$sourceRulesRepositoryHash() =>
-    r'98039651efb25e74ca163d6d6328c648ff75cd73';
+String _$sourceRulesRepositoryHash() => r'98039651efb25e74ca163d6d6328c648ff75cd73';
 
 /// Parsed rules, or an empty list when nothing was imported or the JSON is bad.
 ///
@@ -902,9 +830,8 @@ final class SourceRulesProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<SourceRule>> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
+  $FutureProviderElement<List<SourceRule>> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<List<SourceRule>> create(Ref ref) {
@@ -922,12 +849,7 @@ final textLayoutEngineProvider = TextLayoutEngineProvider._();
 /// Measured with `TextPainter`, so it has to run on the UI isolate.
 
 final class TextLayoutEngineProvider
-    extends
-        $FunctionalProvider<
-          TextLayoutEngine,
-          TextLayoutEngine,
-          TextLayoutEngine
-        >
+    extends $FunctionalProvider<TextLayoutEngine, TextLayoutEngine, TextLayoutEngine>
     with $Provider<TextLayoutEngine> {
   /// Measured with `TextPainter`, so it has to run on the UI isolate.
   TextLayoutEngineProvider._()
@@ -972,8 +894,7 @@ final loggerProvider = LoggerProvider._();
 
 /// Diagnostics channel; overridden in tests that want silence.
 
-final class LoggerProvider
-    extends $FunctionalProvider<ModooLogger, ModooLogger, ModooLogger>
+final class LoggerProvider extends $FunctionalProvider<ModooLogger, ModooLogger, ModooLogger>
     with $Provider<ModooLogger> {
   /// Diagnostics channel; overridden in tests that want silence.
   LoggerProvider._()
@@ -1019,12 +940,7 @@ final booksProvider = BooksProvider._();
 /// Books on the shelf, live from the database.
 
 final class BooksProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<Book>>,
-          List<Book>,
-          Stream<List<Book>>
-        >
+    extends $FunctionalProvider<AsyncValue<List<Book>>, List<Book>, Stream<List<Book>>>
     with $FutureModifier<List<Book>>, $StreamProvider<List<Book>> {
   /// Books on the shelf, live from the database.
   BooksProvider._()
@@ -1062,12 +978,7 @@ final deletedBooksProvider = DeletedBooksProvider._();
 /// Soft-deleted books, newest first.
 
 final class DeletedBooksProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<Book>>,
-          List<Book>,
-          Stream<List<Book>>
-        >
+    extends $FunctionalProvider<AsyncValue<List<Book>>, List<Book>, Stream<List<Book>>>
     with $FutureModifier<List<Book>>, $StreamProvider<List<Book>> {
   /// Soft-deleted books, newest first.
   DeletedBooksProvider._()
@@ -1105,24 +1016,17 @@ final chaptersProvider = ChaptersFamily._();
 /// Chapters of one book, in order.
 
 final class ChaptersProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<Chapter>>,
-          List<Chapter>,
-          FutureOr<List<Chapter>>
-        >
+    extends $FunctionalProvider<AsyncValue<List<Chapter>>, List<Chapter>, FutureOr<List<Chapter>>>
     with $FutureModifier<List<Chapter>>, $FutureProvider<List<Chapter>> {
   /// Chapters of one book, in order.
-  ChaptersProvider._({
-    required ChaptersFamily super.from,
-    required int super.argument,
-  }) : super(
-         retry: null,
-         name: r'chaptersProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
+  ChaptersProvider._({required ChaptersFamily super.from, required int super.argument})
+    : super(
+        retry: null,
+        name: r'chaptersProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
 
   @override
   String debugGetCreateSourceHash() => _$chaptersHash();
@@ -1136,9 +1040,8 @@ final class ChaptersProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<Chapter>> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
+  $FutureProviderElement<List<Chapter>> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<List<Chapter>> create(Ref ref) {
@@ -1174,8 +1077,7 @@ final class ChaptersFamily extends $Family
 
   /// Chapters of one book, in order.
 
-  ChaptersProvider call(int bookId) =>
-      ChaptersProvider._(argument: bookId, from: this);
+  ChaptersProvider call(int bookId) => ChaptersProvider._(argument: bookId, from: this);
 
   @override
   String toString() => r'chaptersProvider';
@@ -1188,20 +1090,17 @@ final bookByIdProvider = BookByIdFamily._();
 
 /// One book's metadata (title, encoding, chapter count).
 
-final class BookByIdProvider
-    extends $FunctionalProvider<AsyncValue<Book?>, Book?, FutureOr<Book?>>
+final class BookByIdProvider extends $FunctionalProvider<AsyncValue<Book?>, Book?, FutureOr<Book?>>
     with $FutureModifier<Book?>, $FutureProvider<Book?> {
   /// One book's metadata (title, encoding, chapter count).
-  BookByIdProvider._({
-    required BookByIdFamily super.from,
-    required int super.argument,
-  }) : super(
-         retry: null,
-         name: r'bookByIdProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
+  BookByIdProvider._({required BookByIdFamily super.from, required int super.argument})
+    : super(
+        retry: null,
+        name: r'bookByIdProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
 
   @override
   String debugGetCreateSourceHash() => _$bookByIdHash();
@@ -1239,8 +1138,7 @@ String _$bookByIdHash() => r'12d63fb61b7341db8da867c53866a3505a138120';
 
 /// One book's metadata (title, encoding, chapter count).
 
-final class BookByIdFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<Book?>, int> {
+final class BookByIdFamily extends $Family with $FunctionalFamilyOverride<FutureOr<Book?>, int> {
   BookByIdFamily._()
     : super(
         retry: null,
@@ -1252,8 +1150,7 @@ final class BookByIdFamily extends $Family
 
   /// One book's metadata (title, encoding, chapter count).
 
-  BookByIdProvider call(int bookId) =>
-      BookByIdProvider._(argument: bookId, from: this);
+  BookByIdProvider call(int bookId) => BookByIdProvider._(argument: bookId, from: this);
 
   @override
   String toString() => r'bookByIdProvider';
@@ -1298,9 +1195,8 @@ final class ReadingProgressProvider
 
   @$internal
   @override
-  $FutureProviderElement<ReadingProgress?> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
+  $FutureProviderElement<ReadingProgress?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<ReadingProgress?> create(Ref ref) {
@@ -1351,24 +1247,17 @@ final bookmarksProvider = BookmarksFamily._();
 /// Bookmarks of one book, ordered by position.
 
 final class BookmarksProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<Bookmark>>,
-          List<Bookmark>,
-          Stream<List<Bookmark>>
-        >
+    extends $FunctionalProvider<AsyncValue<List<Bookmark>>, List<Bookmark>, Stream<List<Bookmark>>>
     with $FutureModifier<List<Bookmark>>, $StreamProvider<List<Bookmark>> {
   /// Bookmarks of one book, ordered by position.
-  BookmarksProvider._({
-    required BookmarksFamily super.from,
-    required int super.argument,
-  }) : super(
-         retry: null,
-         name: r'bookmarksProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
+  BookmarksProvider._({required BookmarksFamily super.from, required int super.argument})
+    : super(
+        retry: null,
+        name: r'bookmarksProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
 
   @override
   String debugGetCreateSourceHash() => _$bookmarksHash();
@@ -1382,9 +1271,8 @@ final class BookmarksProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<Bookmark>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  $StreamProviderElement<List<Bookmark>> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
 
   @override
   Stream<List<Bookmark>> create(Ref ref) {
@@ -1420,8 +1308,7 @@ final class BookmarksFamily extends $Family
 
   /// Bookmarks of one book, ordered by position.
 
-  BookmarksProvider call(int bookId) =>
-      BookmarksProvider._(argument: bookId, from: this);
+  BookmarksProvider call(int bookId) => BookmarksProvider._(argument: bookId, from: this);
 
   @override
   String toString() => r'bookmarksProvider';
@@ -1443,16 +1330,14 @@ final class AnnotationsProvider
         >
     with $FutureModifier<List<Annotation>>, $StreamProvider<List<Annotation>> {
   /// Paragraph notes of one book, ordered by position.
-  AnnotationsProvider._({
-    required AnnotationsFamily super.from,
-    required int super.argument,
-  }) : super(
-         retry: null,
-         name: r'annotationsProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
+  AnnotationsProvider._({required AnnotationsFamily super.from, required int super.argument})
+    : super(
+        retry: null,
+        name: r'annotationsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
 
   @override
   String debugGetCreateSourceHash() => _$annotationsHash();
@@ -1466,9 +1351,8 @@ final class AnnotationsProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<Annotation>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  $StreamProviderElement<List<Annotation>> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
 
   @override
   Stream<List<Annotation>> create(Ref ref) {
@@ -1504,8 +1388,7 @@ final class AnnotationsFamily extends $Family
 
   /// Paragraph notes of one book, ordered by position.
 
-  AnnotationsProvider call(int bookId) =>
-      AnnotationsProvider._(argument: bookId, from: this);
+  AnnotationsProvider call(int bookId) => AnnotationsProvider._(argument: bookId, from: this);
 
   @override
   String toString() => r'annotationsProvider';
@@ -1525,9 +1408,7 @@ final class ReadingSessionsProvider
           List<ReadingSession>,
           Stream<List<ReadingSession>>
         >
-    with
-        $FutureModifier<List<ReadingSession>>,
-        $StreamProvider<List<ReadingSession>> {
+    with $FutureModifier<List<ReadingSession>>, $StreamProvider<List<ReadingSession>> {
   /// Every reading session, oldest first.
   ReadingSessionsProvider._()
     : super(
@@ -1545,9 +1426,8 @@ final class ReadingSessionsProvider
 
   @$internal
   @override
-  $StreamProviderElement<List<ReadingSession>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
+  $StreamProviderElement<List<ReadingSession>> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
 
   @override
   Stream<List<ReadingSession>> create(Ref ref) {
@@ -1581,12 +1461,7 @@ final readingStatsProvider = ReadingStatsProvider._();
 /// async provider is disposed exactly like the stream it derives from.
 
 final class ReadingStatsProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<ReadingStats>,
-          ReadingStats,
-          FutureOr<ReadingStats>
-        >
+    extends $FunctionalProvider<AsyncValue<ReadingStats>, ReadingStats, FutureOr<ReadingStats>>
     with $FutureModifier<ReadingStats>, $FutureProvider<ReadingStats> {
   /// Sessions folded into the numbers the statistics screen shows.
   ///
@@ -1613,9 +1488,8 @@ final class ReadingStatsProvider
 
   @$internal
   @override
-  $FutureProviderElement<ReadingStats> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
+  $FutureProviderElement<ReadingStats> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
   FutureOr<ReadingStats> create(Ref ref) {
@@ -1645,16 +1519,14 @@ final class BookTextProvider
   ///
   /// Import always writes a UTF-8 copy (see `ImportService`), so this is a plain
   /// decode; character offsets from the database index into this string.
-  BookTextProvider._({
-    required BookTextFamily super.from,
-    required int super.argument,
-  }) : super(
-         retry: null,
-         name: r'bookTextProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
+  BookTextProvider._({required BookTextFamily super.from, required int super.argument})
+    : super(
+        retry: null,
+        name: r'bookTextProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
 
   @override
   String debugGetCreateSourceHash() => _$bookTextHash();
@@ -1695,8 +1567,7 @@ String _$bookTextHash() => r'5b57d4b4dafafd7ff64931e4fc98b0d48789a43b';
 /// Import always writes a UTF-8 copy (see `ImportService`), so this is a plain
 /// decode; character offsets from the database index into this string.
 
-final class BookTextFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<String>, int> {
+final class BookTextFamily extends $Family with $FunctionalFamilyOverride<FutureOr<String>, int> {
   BookTextFamily._()
     : super(
         retry: null,
@@ -1711,8 +1582,7 @@ final class BookTextFamily extends $Family
   /// Import always writes a UTF-8 copy (see `ImportService`), so this is a plain
   /// decode; character offsets from the database index into this string.
 
-  BookTextProvider call(int bookId) =>
-      BookTextProvider._(argument: bookId, from: this);
+  BookTextProvider call(int bookId) => BookTextProvider._(argument: bookId, from: this);
 
   @override
   String toString() => r'bookTextProvider';
@@ -1753,8 +1623,7 @@ final class DeviceIdProvider extends $FunctionalProvider<String, String, String>
 
   @$internal
   @override
-  $ProviderElement<String> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<String> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   String create(Ref ref) {
@@ -1763,10 +1632,7 @@ final class DeviceIdProvider extends $FunctionalProvider<String, String, String>
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(String value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<String>(value),
-    );
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<String>(value));
   }
 }
 
@@ -1817,8 +1683,7 @@ final class ReaderSettingsControllerProvider
   }
 }
 
-String _$readerSettingsControllerHash() =>
-    r'3e1501750dd7f3108f0b721e8a3a78f05fb40e2d';
+String _$readerSettingsControllerHash() => r'3e1501750dd7f3108f0b721e8a3a78f05fb40e2d';
 
 /// Reader typography, persisted on every change.
 ///
@@ -1851,8 +1716,7 @@ final appThemeProvider = AppThemeProvider._();
 /// Reading theme derived from the persisted settings.
 
 final class AppThemeProvider
-    extends
-        $FunctionalProvider<AppThemeVariant, AppThemeVariant, AppThemeVariant>
+    extends $FunctionalProvider<AppThemeVariant, AppThemeVariant, AppThemeVariant>
     with $Provider<AppThemeVariant> {
   /// Reading theme derived from the persisted settings.
   AppThemeProvider._()

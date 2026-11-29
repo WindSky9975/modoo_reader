@@ -14,8 +14,7 @@ part of 'import_controller.dart';
 final importControllerProvider = ImportControllerProvider._();
 
 /// Drives one import: pick a file, copy it into the library, insert rows.
-final class ImportControllerProvider
-    extends $NotifierProvider<ImportController, ImportState> {
+final class ImportControllerProvider extends $NotifierProvider<ImportController, ImportState> {
   /// Drives one import: pick a file, copy it into the library, insert rows.
   ImportControllerProvider._()
     : super(
