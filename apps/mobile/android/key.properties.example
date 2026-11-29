@@ -1,0 +1,15 @@
+# Copy this file to key.properties and fill in your own keystore.
+#
+#   keytool -genkey -v -keystore modoo-release.jks -keyalg RSA -keysize 2048 \
+#       -validity 10000 -alias modoo
+#
+# Both key.properties and the .jks file must stay out of the repository: the
+# signing key cannot be rotated without breaking updates for installed users.
+# CI reads the same four values from secrets (see docs/RELEASING.md).
+#
+# storeFile is resolved relative to apps/mobile/android, so keep the keystore
+# somewhere under that directory (or use an absolute path).
+storeFile=../../keystore/modoo-release.jks
+storePassword=change-me
+keyAlias=modoo
+keyPassword=change-me

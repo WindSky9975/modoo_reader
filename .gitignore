@@ -24,6 +24,7 @@ pubspec.lock.bak
 # ---- 平台构建产物 ----
 android/.gradle/
 android/key.properties
+keystore/
 android/app/*.jks
 android/app/*.keystore
 ios/Pods/
