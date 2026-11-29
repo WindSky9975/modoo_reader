@@ -12,6 +12,17 @@
 
 ### Added
 
+- **WebDAV 同步内核（P1，未接 UI）**：`packages/sync` 从「只有路径规则和冲突函数」补到可用的传输层。
+  - `WebDavClient`：只实现 PUT / GET / MKCOL 三个动词，Basic 认证，`SyncException` 区分
+    `status` / `network` / `config` 三类失败。**故意不引 WebDAV 包**：需要的动词只有三个，
+    为默认关闭的功能引一个依赖不划算。
+  - `ProgressDocument` / `ProgressEntry`：每台设备一个 JSON 文件（`progress/<deviceId>.json`），
+    条目以**书名**为键——本地行 id 是每台设备各自的，两台设备导入同一本书必须指向同一项。
+  - `mergeProgress`：沿用 `resolveProgressConflict`，revision 高者胜；revision 与时间戳都相同时取两边条目的并集
+    并让 revision 加一，避免任何一台设备丢掉「我读过这本书」。
+  - 集成测试对着真实 WebDAV 服务跑通（MKCOL → PUT → GET → 404 → 重复 MKCOL），
+    用环境变量 `MODOO_DAV_URL` 开启，默认跳过，CI 不受影响。
+  - **尚未做**：设置页表单、把本地进度接上 push/pull、设备端验证。
 - **段落划线（P1）**：「本页批注」面板每段多了一个划线圈按钮，点一下给该段加底色，再点一下取消。
   - 段落的唯一键是 `(bookId, chapterIndex, startOffset)`，所以划线不是新表：`annotations` 加了
     `highlighted` 布尔列（schema v6，旧行默认 false），一段同时可以有「划线」和「批注」。

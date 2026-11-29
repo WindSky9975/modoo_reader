@@ -5,4 +5,6 @@
 library;
 
 export 'src/conflict_resolver.dart';
+export 'src/progress_document.dart';
+export 'src/webdav_client.dart';
 export 'src/webdav_path.dart';
