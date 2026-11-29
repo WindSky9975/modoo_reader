@@ -97,33 +97,90 @@ final class TextPainterLayoutEngine implements TextLayoutEngine {
       final List<double> lineHeights = <double>[];
       double top = 0;
       for (final LineMetrics line in lines) {
-        lineStarts.add(painter.getPositionForOffset(Offset(0, top + line.height / 2)).offset);
-        lineHeights.add(line.height);
+        final int offset = painter.getPositionForOffset(Offset(0, top + line.height / 2)).offset;
         top += line.height;
+        // The cursor can sit exactly at the end of the text, and two lines can
+        // report the same start (trailing spaces, empty lines); neither is a
+        // line, and keeping them would produce a zero-width page.
+        if (offset >= text.length) continue;
+        if (lineStarts.isNotEmpty && offset <= lineStarts.last) continue;
+        lineStarts.add(offset);
+        lineHeights.add(line.height);
+      }
+      if (lineStarts.isEmpty) {
+        return <PageSpan>[PageSpan(startOffset: 0, endOffset: text.length)];
       }
       // The first line always starts at 0 even if the text opens with spaces.
       lineStarts[0] = 0;
 
       final List<PageSpan> pages = <PageSpan>[];
-      int pageStart = 0;
-      double used = 0;
+      final List<double> needs = <double>[];
       for (int i = 0; i < lineStarts.length; i++) {
-        final double lineHeight = lineHeights[i];
         final bool endsParagraph =
             i + 1 < lineStarts.length && _endsParagraph(text, lineStarts[i], lineStarts[i + 1]);
-        final double needed = lineHeight + (endsParagraph ? paragraphGap : 0);
-        if (pageStart != i && used + needed > request.pageHeight) {
-          pages.add(PageSpan(startOffset: lineStarts[pageStart], endOffset: lineStarts[i]));
-          pageStart = i;
-          used = 0;
+        needs.add(lineHeights[i] + (endsParagraph ? paragraphGap : 0));
+      }
+
+      int pageStart = 0;
+      double used = needs.first;
+      for (int i = 1; i < lineStarts.length; i++) {
+        if (used + needs[i] <= request.pageHeight) {
+          used += needs[i];
+          continue;
         }
-        used += needed;
+        // Kinsoku: a page must not open with a closing mark, so when the natural
+        // break would do that, hand the last line back to the next page.
+        int breakAt = i;
+        while (breakAt > pageStart + 1 && _startsForbidden(text, lineStarts[breakAt])) {
+          breakAt--;
+        }
+        pages.add(PageSpan(startOffset: lineStarts[pageStart], endOffset: lineStarts[breakAt]));
+        pageStart = breakAt;
+        used = 0;
+        for (int k = breakAt; k <= i; k++) {
+          used += needs[k];
+        }
       }
       pages.add(PageSpan(startOffset: lineStarts[pageStart], endOffset: text.length));
       return pages;
     } finally {
       painter.dispose();
     }
+  }
+
+  /// Characters that may not open a line (避头点): they close a phrase, so they
+  /// belong to the line before.
+  static const Set<String> lineStartForbidden = <String>{
+    '，',
+    '。',
+    '、',
+    '；',
+    '：',
+    '？',
+    '！',
+    '）',
+    '」',
+    '』',
+    '》',
+    '〉',
+    '〕',
+    '】',
+    '·',
+    '…',
+    ',',
+    '.',
+    ';',
+    ':',
+    '?',
+    '!',
+    ')',
+    ']',
+    '}',
+  };
+
+  static bool _startsForbidden(String text, int offset) {
+    if (offset <= 0 || offset >= text.length) return false;
+    return lineStartForbidden.contains(text[offset]);
   }
 
   /// True when the line's last character is a newline, i.e. a paragraph ends.

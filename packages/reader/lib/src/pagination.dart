@@ -65,6 +65,10 @@ PageSpan? pageForOffset(List<PageSpan> pages, int charOffset) {
   return pages[pageIndexForOffset(pages, charOffset)];
 }
 
+/// Bumped whenever the paginator changes which offsets it cuts at, so cached
+/// page tables from the old algorithm are never reused.
+const int pageCacheVersion = 2;
+
 /// Cache key for a page table: the layout spec plus the content box.
 ///
 /// `LayoutSpec.layoutHash` only covers typography; the same chapter paginates
@@ -73,7 +77,7 @@ PageSpan? pageForOffset(List<PageSpan> pages, int charOffset) {
 /// gets reused and pages render half empty.
 int pageCacheHash(LayoutSpec spec, {required double pageWidth, required double pageHeight}) {
   int hash = spec.layoutHash;
-  for (final int value in <int>[pageWidth.round(), pageHeight.round()]) {
+  for (final int value in <int>[pageCacheVersion, pageWidth.round(), pageHeight.round()]) {
     hash ^= value & 0xffffffff;
     hash = (hash * 0x01000193) & 0xffffffff;
   }

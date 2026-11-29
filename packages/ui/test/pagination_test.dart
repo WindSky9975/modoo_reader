@@ -26,6 +26,16 @@ void main() {
     expect(pages, isEmpty);
   });
 
+  test('a one-line chapter is a single page covering the whole text', () async {
+    const String text = '故事继续。';
+    final List<PageSpan> pages = await engine.paginate(
+      PaginationRequest(chapterIndex: 0, text: text, spec: spec, pageWidth: 320, pageHeight: 480),
+    );
+    expect(pages, hasLength(1));
+    expect(pages.single.startOffset, 0);
+    expect(pages.single.endOffset, text.length);
+  });
+
   test('pages are contiguous and cover the whole chapter', () async {
     final String text = _sampleText();
     final List<PageSpan> pages = await engine.paginate(
@@ -109,6 +119,54 @@ void main() {
     test('pageForOffset returns the page itself', () {
       expect(pageForOffset(pages, 150)?.startOffset, 100);
       expect(pageForOffset(const <PageSpan>[], 5), isNull);
+    });
+  });
+
+  group('kinsoku', () {
+    // Lines that end right before a closing mark are the case that would
+    // otherwise leave the mark dangling at the top of the next page.
+    String textWithManyCommas() {
+      final StringBuffer buffer = StringBuffer();
+      for (int line = 0; line < 60; line++) {
+        buffer.write('一二三四五六七八九十一二三四');
+        buffer.write('，');
+        buffer.write('五六七八九十一二三四五六七八九十一二三四');
+        buffer.write('\n');
+      }
+      return buffer.toString();
+    }
+
+    test('no page starts with a closing mark', () async {
+      final String text = textWithManyCommas();
+      final List<PageSpan> pages = await engine.paginate(
+        PaginationRequest(chapterIndex: 0, text: text, spec: spec, pageWidth: 200, pageHeight: 120),
+      );
+
+      expect(pages.length, greaterThan(1));
+      for (final PageSpan page in pages.skip(1)) {
+        final String first = text[page.startOffset];
+        expect(
+          TextPainterLayoutEngine.lineStartForbidden.contains(first),
+          isFalse,
+          reason: 'page at ${page.startOffset} opens with "$first"',
+        );
+      }
+    });
+    test('pages stay contiguous after the move-up', () async {
+      final String text = textWithManyCommas();
+      final List<PageSpan> pages = await engine.paginate(
+        PaginationRequest(chapterIndex: 0, text: text, spec: spec, pageWidth: 200, pageHeight: 120),
+      );
+
+      expect(pages.first.startOffset, 0);
+      expect(pages.last.endOffset, text.length);
+      for (int index = 0; index < pages.length; index++) {
+        final PageSpan page = pages[index];
+        expect(page.endOffset, greaterThan(page.startOffset), reason: 'page $index is empty');
+        if (index > 0) {
+          expect(page.startOffset, pages[index - 1].endOffset, reason: 'gap before page $index');
+        }
+      }
     });
   });
 }
