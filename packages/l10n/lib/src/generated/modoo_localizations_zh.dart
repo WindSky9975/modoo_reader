@@ -430,4 +430,57 @@ class ModooLocalizationsZh extends ModooLocalizations {
   String syncFailed(Object reason) {
     return '同步失败：$reason';
   }
+
+  @override
+  String get sourcesSection => '书源';
+
+  @override
+  String get sourcesTitle => '书源';
+
+  @override
+  String get sourcesHint => '本应用不内置任何书源。规则是你自己的数据，导入后只在你的设备上运行。';
+
+  @override
+  String get sourcesEmpty => '还没有导入书源。一份 JSON 规则就是一个源。';
+
+  @override
+  String get sourcesImport => '导入规则';
+
+  @override
+  String get sourcesImportHint => '粘贴一份 JSON 规则，或一个规则数组。';
+
+  @override
+  String get sourcesInvalid => '规则读不出来';
+
+  @override
+  String sourcesInvalidReason(Object reason) {
+    return '规则无效：$reason';
+  }
+
+  @override
+  String sourcesSaved(Object count) {
+    return '已导入 $count 条规则';
+  }
+
+  @override
+  String get sourcesTest => '试抓';
+
+  @override
+  String get sourcesKeyword => '搜索关键词';
+
+  @override
+  String get sourcesNoResults => '这条规则没有返回结果';
+
+  @override
+  String sourcesFailed(Object message) {
+    return '抓取失败：$message';
+  }
+
+  @override
+  String get sourceDelete => '删除书源';
+
+  @override
+  String sourceDeleted(Object name) {
+    return '已删除《$name》';
+  }
 }

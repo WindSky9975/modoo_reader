@@ -5,6 +5,7 @@ import 'package:modoo_l10n/modoo_l10n.dart';
 import 'package:modoo_ui/modoo_ui.dart';
 
 import '../../providers/app_providers.dart';
+import '../sources/source_rules_page.dart';
 import '../stats/duration_format.dart';
 import '../stats/stats_page.dart';
 import 'backup_section.dart';
@@ -59,6 +60,25 @@ class SettingsPage extends ConsumerWidget {
           const BackupSection(),
           ModooSectionHeader(title: context.l10n.syncSection),
           const SyncSection(),
+          ModooSectionHeader(title: context.l10n.sourcesSection),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+            child: Text(
+              context.l10n.sourcesHint,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.rss_feed),
+            title: Text(context.l10n.sourcesTitle),
+            subtitle: Text(context.l10n.sourcesEmpty),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (BuildContext context) => const SourceRulesPage()),
+            ),
+          ),
         ],
       ),
     );

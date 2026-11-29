@@ -29,6 +29,15 @@
   - 正文抽取按块级标签保留段落（`<p>`、`<br>` 等），跳过 `script`/`style`。
   - 引擎不碰 `dart:io`：取页由宿主注入 `PageFetcher`，所以它能在纯 Dart 单测里跑。
   - 17 个单测覆盖搜索/目录/正文、私有网段、体积上限、`@js:` 拒绝、JSON 路径。
+- **书源导入 UI（P1）**：设置页新增「书源」区块，进入 `SourceRulesPage`。
+  - 粘贴一份规则 JSON 或规则数组即可导入，按 `id` 去重后追加；删除按 `id` 过滤重写。
+  - 规则以**原始 JSON 文本**存进 `app_settings['source_rules']`：解析归 `modoo_source_engine`，
+    data 包不依赖它；解析失败的规则也留着，用户还能改回来。
+  - 每条规则可「试抓」：输入关键词走 `RuleBookSource.search`，前 5 条标题用 ` / ` 连接。
+    真机已用本机占位站（`http://10.0.2.2:8899/`）端到端验证。
+  - `RuleBookSource` 新增 `allowPrivateHosts`（默认 `false`）：只有 debug 构建才放开 loopback，
+    生产环境仍然拒绝私有网段——规则指向 `127.0.0.1` 正是恶意导入想做的事。
+  - 取页在 app 层（`source_fetcher.dart`，`dart:io` 只在这里），15s 连接超时 + 8 MB 上限。
 - **插件 SDK 文档 + 示例插件（P1）**：
   - `docs/plugin-sdk/README.md`：编译期插件的取舍、目录与发现规则、三类能力接口、
     `handlesBinaryContainers` / `rewritesContent` 两个开关的对照表、书源 DSL 与安全闸、

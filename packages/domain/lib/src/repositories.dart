@@ -133,3 +133,15 @@ abstract interface class StatsRepository {
   /// so changing how time is bucketed needs no migration.
   Stream<List<ReadingSession>> watchAll();
 }
+
+/// The book-source rules the user imported, stored as the original JSON text.
+///
+/// Deliberately untyped: parsing a rule belongs to `modoo_source_engine`, and a
+/// rule the current engine cannot evaluate should stay readable so it can be
+/// fixed after an upgrade instead of disappearing.
+abstract interface class SourceRulesRepository {
+  /// Raw JSON array text, or `null` when the user has not imported anything.
+  Future<String?> readRaw();
+
+  Future<void> saveRaw(String raw);
+}

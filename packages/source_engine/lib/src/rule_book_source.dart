@@ -37,12 +37,20 @@ final class RuleBookSource implements BookSource {
     required PageFetcher fetch,
     Set<String>? allowedHosts,
     this.maxDocumentBytes = 8 * 1024 * 1024,
+    this.allowPrivateHosts = false,
   }) : _fetch = fetch,
        _allowedHosts = allowedHosts,
        assert(maxDocumentBytes > 0);
 
   final SourceRule rule;
   final PageFetcher _fetch;
+
+  /// Escape hatch for a loopback test server.
+  ///
+  /// Production builds leave this `false`: a rule pointing at `127.0.0.1` is
+  /// how a malicious import would try to reach the device's own services. Only
+  /// the debug build turns it on, to check a rule against a local fixture.
+  final bool allowPrivateHosts;
 
   /// When non-null, only these hosts may be fetched. The app passes the host
   /// of the rule's own `baseUrl` plus anything the user explicitly allowed, so
@@ -120,7 +128,7 @@ final class RuleBookSource implements BookSource {
     if (allowed != null && !allowed.contains(url.host)) {
       throw SourceException('host ${url.host} is not allowed by this rule');
     }
-    if (_isPrivateHost(url.host)) {
+    if (!allowPrivateHosts && _isPrivateHost(url.host)) {
       throw SourceException('refusing to fetch ${url.host}, it is a local address');
     }
   }

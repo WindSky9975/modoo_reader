@@ -440,4 +440,58 @@ class ModooLocalizationsEn extends ModooLocalizations {
   String syncFailed(Object reason) {
     return 'Sync failed: $reason';
   }
+
+  @override
+  String get sourcesSection => 'Sources';
+
+  @override
+  String get sourcesTitle => 'Sources';
+
+  @override
+  String get sourcesHint =>
+      'No sources ship with this app. A rule is your own data and only ever runs on your device.';
+
+  @override
+  String get sourcesEmpty => 'No sources yet. One JSON rule is one source.';
+
+  @override
+  String get sourcesImport => 'Import a rule';
+
+  @override
+  String get sourcesImportHint => 'Paste one rule object, or an array of them.';
+
+  @override
+  String get sourcesInvalid => 'This rule cannot be read';
+
+  @override
+  String sourcesInvalidReason(Object reason) {
+    return 'Invalid rule: $reason';
+  }
+
+  @override
+  String sourcesSaved(Object count) {
+    return 'Imported $count rule(s)';
+  }
+
+  @override
+  String get sourcesTest => 'Try it';
+
+  @override
+  String get sourcesKeyword => 'Search keyword';
+
+  @override
+  String get sourcesNoResults => 'This rule returned nothing';
+
+  @override
+  String sourcesFailed(Object message) {
+    return 'Fetch failed: $message';
+  }
+
+  @override
+  String get sourceDelete => 'Delete source';
+
+  @override
+  String sourceDeleted(Object name) {
+    return 'Deleted $name';
+  }
 }

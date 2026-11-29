@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -7,6 +8,7 @@ import 'package:modoo_data/modoo_data.dart';
 import 'package:modoo_domain/modoo_domain.dart';
 import 'package:modoo_plugin_host/modoo_plugin_host.dart';
 import 'package:modoo_reader_engine/modoo_reader_engine.dart';
+import 'package:modoo_source_engine/modoo_source_engine.dart';
 import 'package:modoo_ui/modoo_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -93,6 +95,31 @@ SyncConfigRepository syncConfigRepository(Ref ref) =>
 /// The saved configuration, loaded once per launch.
 @riverpod
 Future<SyncConfig> syncConfig(Ref ref) => ref.watch(syncConfigRepositoryProvider).read();
+
+/// Book-source rules as the user imported them (raw JSON text).
+@Riverpod(keepAlive: true)
+SourceRulesRepository sourceRulesRepository(Ref ref) =>
+    DriftSourceRulesRepository(ref.watch(appDatabaseProvider));
+
+/// Parsed rules, or an empty list when nothing was imported or the JSON is bad.
+///
+/// A malformed blob is not an error state: the screen still lets the user
+/// re-import, and a thrown parse error would only hide the input box.
+@riverpod
+Future<List<SourceRule>> sourceRules(Ref ref) async {
+  final String? raw = await ref.watch(sourceRulesRepositoryProvider).readRaw();
+  if (raw == null || raw.trim().isEmpty) return const <SourceRule>[];
+  try {
+    final Object? decoded = jsonDecode(raw);
+    if (decoded is! List<Object?>) return const <SourceRule>[];
+    return <SourceRule>[
+      for (final Object? item in decoded)
+        if (item is Map<String, Object?>) SourceRule.fromJson(item),
+    ];
+  } on Object {
+    return const <SourceRule>[];
+  }
+}
 
 /// Measured with `TextPainter`, so it has to run on the UI isolate.
 @Riverpod(keepAlive: true)

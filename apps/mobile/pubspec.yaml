@@ -40,6 +40,8 @@ dependencies:
     path: ../../packages/reader
   modoo_sync:
     path: ../../packages/sync
+  modoo_source_engine:
+    path: ../../packages/source_engine
   modoo_ui:
     path: ../../packages/ui
 

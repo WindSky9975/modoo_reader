@@ -849,6 +849,96 @@ abstract class ModooLocalizations {
   /// In zh, this message translates to:
   /// **'同步失败：{reason}'**
   String syncFailed(Object reason);
+
+  /// No description provided for @sourcesSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'书源'**
+  String get sourcesSection;
+
+  /// No description provided for @sourcesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'书源'**
+  String get sourcesTitle;
+
+  /// No description provided for @sourcesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'本应用不内置任何书源。规则是你自己的数据，导入后只在你的设备上运行。'**
+  String get sourcesHint;
+
+  /// No description provided for @sourcesEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有导入书源。一份 JSON 规则就是一个源。'**
+  String get sourcesEmpty;
+
+  /// No description provided for @sourcesImport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入规则'**
+  String get sourcesImport;
+
+  /// No description provided for @sourcesImportHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴一份 JSON 规则，或一个规则数组。'**
+  String get sourcesImportHint;
+
+  /// No description provided for @sourcesInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'规则读不出来'**
+  String get sourcesInvalid;
+
+  /// No description provided for @sourcesInvalidReason.
+  ///
+  /// In zh, this message translates to:
+  /// **'规则无效：{reason}'**
+  String sourcesInvalidReason(Object reason);
+
+  /// No description provided for @sourcesSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入 {count} 条规则'**
+  String sourcesSaved(Object count);
+
+  /// No description provided for @sourcesTest.
+  ///
+  /// In zh, this message translates to:
+  /// **'试抓'**
+  String get sourcesTest;
+
+  /// No description provided for @sourcesKeyword.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索关键词'**
+  String get sourcesKeyword;
+
+  /// No description provided for @sourcesNoResults.
+  ///
+  /// In zh, this message translates to:
+  /// **'这条规则没有返回结果'**
+  String get sourcesNoResults;
+
+  /// No description provided for @sourcesFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'抓取失败：{message}'**
+  String sourcesFailed(Object message);
+
+  /// No description provided for @sourceDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除书源'**
+  String get sourceDelete;
+
+  /// No description provided for @sourceDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除《{name}》'**
+  String sourceDeleted(Object name);
 }
 
 class _ModooLocalizationsDelegate extends LocalizationsDelegate<ModooLocalizations> {

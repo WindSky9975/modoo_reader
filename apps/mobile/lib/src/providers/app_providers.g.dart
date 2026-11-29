@@ -743,6 +743,104 @@ final class SyncConfigProvider
 
 String _$syncConfigHash() => r'bc711bf320120252567f3f4a84db12b6ab011eab';
 
+/// Book-source rules as the user imported them (raw JSON text).
+
+@ProviderFor(sourceRulesRepository)
+final sourceRulesRepositoryProvider = SourceRulesRepositoryProvider._();
+
+/// Book-source rules as the user imported them (raw JSON text).
+
+final class SourceRulesRepositoryProvider
+    extends $FunctionalProvider<SourceRulesRepository, SourceRulesRepository, SourceRulesRepository>
+    with $Provider<SourceRulesRepository> {
+  /// Book-source rules as the user imported them (raw JSON text).
+  SourceRulesRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'sourceRulesRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$sourceRulesRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<SourceRulesRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SourceRulesRepository create(Ref ref) {
+    return sourceRulesRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SourceRulesRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SourceRulesRepository>(value),
+    );
+  }
+}
+
+String _$sourceRulesRepositoryHash() => r'98039651efb25e74ca163d6d6328c648ff75cd73';
+
+/// Parsed rules, or an empty list when nothing was imported or the JSON is bad.
+///
+/// A malformed blob is not an error state: the screen still lets the user
+/// re-import, and a thrown parse error would only hide the input box.
+
+@ProviderFor(sourceRules)
+final sourceRulesProvider = SourceRulesProvider._();
+
+/// Parsed rules, or an empty list when nothing was imported or the JSON is bad.
+///
+/// A malformed blob is not an error state: the screen still lets the user
+/// re-import, and a thrown parse error would only hide the input box.
+
+final class SourceRulesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<SourceRule>>,
+          List<SourceRule>,
+          FutureOr<List<SourceRule>>
+        >
+    with $FutureModifier<List<SourceRule>>, $FutureProvider<List<SourceRule>> {
+  /// Parsed rules, or an empty list when nothing was imported or the JSON is bad.
+  ///
+  /// A malformed blob is not an error state: the screen still lets the user
+  /// re-import, and a thrown parse error would only hide the input box.
+  SourceRulesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'sourceRulesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$sourceRulesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<SourceRule>> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<SourceRule>> create(Ref ref) {
+    return sourceRules(ref);
+  }
+}
+
+String _$sourceRulesHash() => r'1fe73680fd4a48c1bc4d404c157cc0c9718cd116';
+
 /// Measured with `TextPainter`, so it has to run on the UI isolate.
 
 @ProviderFor(textLayoutEngine)
