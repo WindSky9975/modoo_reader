@@ -151,6 +151,13 @@ class ModooLocalizationsEn extends ModooLocalizations {
   String get readerAlignJustify => 'Justified';
 
   @override
+  String get readerPunctuationSqueeze => 'Punctuation squeeze';
+
+  @override
+  String get readerPunctuationSqueezeHint =>
+      'Squeeze full-width ，。、；： to half width for tighter lines';
+
+  @override
   String get readerPageTurn => 'Page turn';
 
   @override

@@ -152,6 +152,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     verticalPadding: _verticalPadding,
     letterSpacing: _letterSpacing,
     textAlign: settings.textAlignId == 'justify' ? LayoutTextAlign.justify : LayoutTextAlign.start,
+    // Toggles live in the flag bitmap so they join the layout hash; changing
+    // one must invalidate cached pages (DEVELOPMENT_PLAN §3.5.3).
+    flags: settings.punctuationSqueeze ? Flags.punctuationSqueeze : Flags.none,
   );
 
   /// Maps the stored family id onto a family name the platform resolves.
@@ -594,19 +597,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
           in ref.watch(annotationsProvider(widget.bookId)).value ?? const <Annotation>[])
         if (note.highlighted && note.chapterIndex == _chapterIndex) note,
     ];
-    final Widget pageText = highlights.isEmpty
-        ? Text(
-            pageBody,
-            // Same style and alignment the paginator measured with, otherwise
-            // page breaks drift from the glyphs.
-            style: readerTextStyle(spec),
-            textAlign: readerTextAlign(spec),
-          )
-        : Text.rich(
-            _highlightedBody(pageBody, bodyStart, highlights),
-            style: readerTextStyle(spec),
-            textAlign: readerTextAlign(spec),
-          );
+    final Widget pageText = Text.rich(
+      // Same style, alignment and squeezing the paginator measured with,
+      // otherwise page breaks drift from the glyphs.
+      _styledBody(pageBody, bodyStart, highlights, spec),
+      style: readerTextStyle(spec),
+      textAlign: readerTextAlign(spec),
+    );
     final Widget body = ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: Padding(
@@ -773,27 +770,43 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
   /// Splits the page into runs so underlined paragraphs get a tinted background.  ///
   /// A [TextSpan] tree is used instead of a [WidgetSpan] per paragraph because
   /// spans keep the glyph run identical to what the paginator measured.
-  TextSpan _highlightedBody(String body, int bodyStart, List<Annotation> highlights) {
+  /// Page body with highlights and squeezed punctuation folded into one tree.
+  ///
+  /// Both toggles change the advance of individual characters, so they have to
+  /// be expressed as spans and given to the paginator as well; styling the
+  /// text only at draw time would make pages drift.
+  TextSpan _styledBody(String body, int bodyStart, List<Annotation> highlights, LayoutSpec spec) {
+    final TextStyle base = readerTextStyle(spec);
     final Color tint = Theme.of(context).colorScheme.primary.withValues(alpha: 0.16);
+    final bool squeeze = specSqueezesPunctuation(spec);
+    bool highlightedAt(int index) {
+      final int at = bodyStart + index;
+      return highlights.any((Annotation note) => at >= note.startOffset && at < note.endOffset);
+    }
+
     final List<InlineSpan> spans = <InlineSpan>[];
-    int cursor = 0;
-    for (final Annotation note in highlights) {
-      final int from = (note.startOffset - bodyStart).clamp(0, body.length);
-      final int to = (note.endOffset - bodyStart).clamp(0, body.length);
-      if (to <= cursor || from >= body.length) continue;
-      if (from > cursor) {
-        spans.add(TextSpan(text: body.substring(cursor, from)));
+    int index = 0;
+    while (index < body.length) {
+      final bool marked = highlightedAt(index);
+      final bool squeezed = squeeze && isSqueezable(body[index]);
+      int end = index + 1;
+      while (end < body.length &&
+          highlightedAt(end) == marked &&
+          (squeeze && isSqueezable(body[end])) == squeezed) {
+        end++;
       }
       spans.add(
         TextSpan(
-          text: body.substring(from, to),
-          style: TextStyle(backgroundColor: tint),
+          text: body.substring(index, end),
+          style: marked || squeezed
+              ? base.copyWith(
+                  backgroundColor: marked ? tint : null,
+                  letterSpacing: squeezed ? (base.letterSpacing ?? 0) - spec.fontSize * 0.5 : null,
+                )
+              : null,
         ),
       );
-      cursor = to;
-    }
-    if (cursor < body.length) {
-      spans.add(TextSpan(text: body.substring(cursor)));
+      index = end;
     }
     return TextSpan(children: spans);
   }
@@ -1709,6 +1722,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
                       selected: <String>{settings.textAlignId},
                       onSelectionChanged: (Set<String> selection) =>
                           controller.setTextAlignId(selection.first),
+                    ),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: settings.punctuationSqueeze,
+                      onChanged: (bool value) => controller.setPunctuationSqueeze(value),
+                      title: Text(context.l10n.readerPunctuationSqueeze),
+                      subtitle: Text(context.l10n.readerPunctuationSqueezeHint),
                     ),
                     const SizedBox(height: 12),
                     Text(context.l10n.settingsTheme, style: Theme.of(context).textTheme.labelLarge),

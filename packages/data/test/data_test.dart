@@ -260,6 +260,7 @@ void main() {
         firstLineIndent: 1,
         horizontalPadding: 32,
         textAlignId: 'justify',
+        punctuationSqueeze: false,
       ),
     );
 
@@ -275,6 +276,7 @@ void main() {
     expect(stored.firstLineIndent, 1);
     expect(stored.horizontalPadding, 32);
     expect(stored.textAlignId, 'justify');
+    expect(stored.punctuationSqueeze, isFalse);
   });
 
   test('deleting every page layout of a book keeps other books intact', () async {

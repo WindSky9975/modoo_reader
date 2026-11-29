@@ -352,6 +352,18 @@ abstract class ModooLocalizations {
   /// **'两端对齐'**
   String get readerAlignJustify;
 
+  /// No description provided for @readerPunctuationSqueeze.
+  ///
+  /// In zh, this message translates to:
+  /// **'标点挤压'**
+  String get readerPunctuationSqueeze;
+
+  /// No description provided for @readerPunctuationSqueezeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'把，。、；：等全角标点压成半个字宽，行更紧凑'**
+  String get readerPunctuationSqueezeHint;
+
   /// Label of the page turn mode selector.
   ///
   /// In zh, this message translates to:

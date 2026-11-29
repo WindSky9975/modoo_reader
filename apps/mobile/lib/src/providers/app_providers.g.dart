@@ -1683,7 +1683,7 @@ final class ReaderSettingsControllerProvider
   }
 }
 
-String _$readerSettingsControllerHash() => r'b2bf1ed787de1448553b5ce79d171e86315b8999';
+String _$readerSettingsControllerHash() => r'4dbb104cd6663aa4994be79a092b1df56a48aa6e';
 
 /// Reader typography, persisted on every change.
 ///

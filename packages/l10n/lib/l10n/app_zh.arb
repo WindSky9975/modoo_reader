@@ -197,6 +197,8 @@
     "description": "Text alignment option: ragged right."
   },
   "readerAlignJustify": "两端对齐",
+  "readerPunctuationSqueeze": "标点挤压",
+  "readerPunctuationSqueezeHint": "把，。、；：等全角标点压成半个字宽，行更紧凑",
   "@readerAlignJustify": {
     "description": "Text alignment option: both edges flush."
   },

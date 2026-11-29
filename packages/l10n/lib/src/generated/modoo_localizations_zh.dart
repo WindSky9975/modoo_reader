@@ -150,6 +150,12 @@ class ModooLocalizationsZh extends ModooLocalizations {
   String get readerAlignJustify => '两端对齐';
 
   @override
+  String get readerPunctuationSqueeze => '标点挤压';
+
+  @override
+  String get readerPunctuationSqueezeHint => '把，。、；：等全角标点压成半个字宽，行更紧凑';
+
+  @override
   String get readerPageTurn => '翻页';
 
   @override

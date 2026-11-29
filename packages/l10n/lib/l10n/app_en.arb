@@ -81,6 +81,8 @@
   "readerTextAlign": "Alignment",
   "readerAlignStart": "Left",
   "readerAlignJustify": "Justified",
+  "readerPunctuationSqueeze": "Punctuation squeeze",
+  "readerPunctuationSqueezeHint": "Squeeze full-width ，。、；： to half width for tighter lines",
   "readerPageTurn": "Page turn",
   "pageTurnSlide": "Horizontal",
   "pageTurnVertical": "Vertical",

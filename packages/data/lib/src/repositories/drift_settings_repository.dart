@@ -41,6 +41,10 @@ final class DriftSettingsRepository implements SettingsRepository {
         ReaderSettings.defaults.horizontalPadding,
       ),
       textAlignId: _string(decoded['textAlignId'], ReaderSettings.defaults.textAlignId),
+      punctuationSqueeze: _bool(
+        decoded['punctuationSqueeze'],
+        ReaderSettings.defaults.punctuationSqueeze,
+      ),
     ).normalized();
   }
 
@@ -62,6 +66,7 @@ final class DriftSettingsRepository implements SettingsRepository {
               'firstLineIndent': value.firstLineIndent,
               'horizontalPadding': value.horizontalPadding,
               'textAlignId': value.textAlignId,
+              'punctuationSqueeze': value.punctuationSqueeze,
             }),
           ),
         );
@@ -71,4 +76,6 @@ final class DriftSettingsRepository implements SettingsRepository {
 
   static String _string(Object? raw, String fallback) =>
       raw is String && raw.isNotEmpty ? raw : fallback;
+
+  static bool _bool(Object? raw, bool fallback) => raw is bool ? raw : fallback;
 }

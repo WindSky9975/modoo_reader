@@ -18,6 +18,7 @@ abstract class ReaderSettings with _$ReaderSettings {
     @Default(2) double firstLineIndent,
     @Default(20) double horizontalPadding,
     @Default('start') String textAlignId,
+    @Default(true) bool punctuationSqueeze,
   }) = _ReaderSettings;
 
   const ReaderSettings._();

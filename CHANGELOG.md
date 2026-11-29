@@ -19,6 +19,19 @@
 
 ### Added
 
+- **标点挤压（P1）**：中文排版质感的第一半。
+  - `，。、；：」』）》` 这些全角标点用 `letterSpacing` 减去半个 `fontSize`，
+    把一个全角宽压成半角宽。**不缩小 `fontSize`**：字号一变行盒也跟着变，
+    满页逗号的书就会和同一段文字（标点少）分页结果不一致。
+  - 挤压以 `TextSpan` 表达，`packages/ui` 的 `readerTextSpan` 是唯一实现：
+    分页器测量的就是这棵 span 树，阅读页画的是同一棵，测量与绘制不可能分叉。
+  - 开关是 `Flags.punctuationSqueeze` 位（`LayoutSpec.flags` 本来就为此预留），
+    因此自动进入 `layoutHash` —— 切换后旧页表失效、重新分页，不会错位。
+  - 排版面板新增「标点挤压」开关（默认开），文案说明挤压哪些标点；设置随书库持久化。
+  - 测试：`squeezeRuns` 三个用例（覆盖全文、相邻标点合并、开引号不压）、
+    `readerTextSpan` 两个用例（开关关闭时保持单 span、开启时半字宽且字号不变）、
+    `layoutHash` 变体集合加入 `Flags.punctuationSqueeze`。
+
 - **书源引擎（P1）**：`packages/source_engine` 从「只会解析选择器字符串」补到能真正抓一页。
   - `RuleBookSource` 实现 `BookSource`：搜索 / 目录 / 正文三条路径，`{keyword}` 用
     `Uri.encodeComponent` 展开（空格是 `%20` 而不是表单编码的 `+`）。

@@ -80,6 +80,7 @@ void main() {
         base.copyWith(fontVersion: 2),
         base.copyWith(flags: Flags.hangingPunctuation),
         base.copyWith(textAlign: LayoutTextAlign.justify),
+        base.copyWith(flags: Flags.punctuationSqueeze),
       ];
       final hashes = <int>{base.layoutHash, ...variants.map((variant) => variant.layoutHash)};
       expect(hashes, hasLength(variants.length + 1));
@@ -150,6 +151,40 @@ void main() {
     test('stays at the start size for a degenerate span', () {
       expect(pinchFontSize(startSize: 18, startSpan: 0, span: 120), 18);
       expect(pinchFontSize(startSize: 18, startSpan: 100, span: 0), 18);
+    });
+  });
+
+  group('squeezeRuns', () {
+    test('marks full-width closing marks and covers the whole text', () {
+      final List<PunctRun> runs = squeezeRuns('你好，世界。');
+
+      expect(runs, <PunctRun>[
+        const PunctRun(start: 0, end: 2, compressed: false),
+        const PunctRun(start: 2, end: 3, compressed: true),
+        const PunctRun(start: 3, end: 5, compressed: false),
+        const PunctRun(start: 5, end: 6, compressed: true),
+      ]);
+      // Offsets index the original string, so callers can style without
+      // rebuilding it.
+      expect(runs.first.start, 0);
+      expect(runs.last.end, '你好，世界。'.length);
+    });
+
+    test('keeps adjacent marks in one run and leaves opening marks alone', () {
+      // Only closing marks are squeezed: an opening 「 must keep its full
+      // advance, otherwise the line would start with a half-width indent.
+      expect(squeezeRuns('「引号」？'), <PunctRun>[
+        const PunctRun(start: 0, end: 3, compressed: false),
+        const PunctRun(start: 3, end: 4, compressed: true),
+        const PunctRun(start: 4, end: 5, compressed: false),
+      ]);
+    });
+
+    test('returns a single run for text without marks, and nothing for empty', () {
+      expect(squeezeRuns('plain 中文'), <PunctRun>[
+        const PunctRun(start: 0, end: 8, compressed: false),
+      ]);
+      expect(squeezeRuns(''), isEmpty);
     });
   });
 }

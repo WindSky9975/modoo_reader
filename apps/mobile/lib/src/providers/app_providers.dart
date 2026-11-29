@@ -229,6 +229,8 @@ class ReaderSettingsController extends _$ReaderSettingsController {
 
   void setTextAlignId(String textAlignId) => _update(state.copyWith(textAlignId: textAlignId));
 
+  void setPunctuationSqueeze(bool value) => _update(state.copyWith(punctuationSqueeze: value));
+
   void _update(ReaderSettings next) {
     state = next.normalized();
     unawaited(ref.read(settingsRepositoryProvider).save(state).catchError((Object _) {}));

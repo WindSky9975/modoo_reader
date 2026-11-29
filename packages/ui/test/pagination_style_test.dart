@@ -26,4 +26,27 @@ void main() {
       TextAlign.justify,
     );
   });
+
+  test('readerTextSpan leaves plain text alone without the squeeze flag', () {
+    final TextSpan span = readerTextSpan(const LayoutSpec(fontSize: 20), '他说：“你好。”');
+
+    expect(span.children, isNull);
+    expect(span.text, '他说：“你好。”');
+  });
+
+  test('readerTextSpan squeezes punctuation by half an em', () {
+    const LayoutSpec spec = LayoutSpec(fontSize: 20, letterSpacing: 0.4, flags: 1);
+    final TextSpan span = readerTextSpan(spec, '你好，世界');
+
+    final List<String?> texts = span.children!
+        .cast<TextSpan>()
+        .map((TextSpan child) => child.text)
+        .toList();
+    expect(texts, <String>['你好', '，', '世界']);
+
+    final TextSpan squeezed = span.children!.cast<TextSpan>().elementAt(1);
+    expect(squeezed.style?.letterSpacing, closeTo(0.4 - 10, 0.001));
+    // The glyph keeps its size; only the advance shrinks.
+    expect(squeezed.style?.fontSize, 20);
+  });
 }

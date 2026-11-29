@@ -13,6 +13,40 @@ TextStyle readerTextStyle(LayoutSpec spec) => TextStyle(
   letterSpacing: spec.letterSpacing,
 );
 
+/// The style for a squeezed punctuation mark.
+///
+/// Same family, size and leading as [readerTextStyle], but the advance shrinks
+/// by half an em through `letterSpacing`. We deliberately do not reduce
+/// `fontSize`: a smaller size would shrink the line box, so a page full of
+/// commas would paginate differently from the same text without them.
+TextStyle readerSqueezedStyle(LayoutSpec spec) =>
+    readerTextStyle(spec).copyWith(letterSpacing: spec.letterSpacing - spec.fontSize * 0.5);
+
+/// Whether [spec] asks for punctuation squeezing (DEVELOPMENT_PLAN §3.5.4).
+bool specSqueezesPunctuation(LayoutSpec spec) => spec.flags & Flags.punctuationSqueeze != 0;
+
+/// Builds the span tree for [text] under [spec].
+///
+/// This is the only place squeezing happens: the paginator measures exactly
+/// this tree and the reader draws it, so measure and draw cannot disagree about
+/// where a line ends.
+TextSpan readerTextSpan(LayoutSpec spec, String text, {TextStyle? style}) {
+  final TextStyle base = style ?? readerTextStyle(spec);
+  if (!specSqueezesPunctuation(spec) || text.isEmpty) {
+    return TextSpan(text: text, style: base);
+  }
+  final TextStyle squeezed = base.copyWith(
+    letterSpacing: (base.letterSpacing ?? 0) - spec.fontSize * 0.5,
+  );
+  return TextSpan(
+    style: base,
+    children: <InlineSpan>[
+      for (final PunctRun run in squeezeRuns(text))
+        TextSpan(text: text.substring(run.start, run.end), style: run.compressed ? squeezed : null),
+    ],
+  );
+}
+
 /// Maps [LayoutSpec.textAlign] onto the Flutter alignment used for drawing.
 TextAlign readerTextAlign(LayoutSpec spec) => switch (spec.textAlign) {
   LayoutTextAlign.start => TextAlign.start,
@@ -45,10 +79,9 @@ final class TextPainterLayoutEngine implements TextLayoutEngine {
     }
 
     final LayoutSpec spec = request.spec;
-    final TextStyle style = readerTextStyle(spec);
 
     final TextPainter painter = TextPainter(
-      text: TextSpan(text: text, style: style),
+      text: readerTextSpan(spec, text),
       textDirection: TextDirection.ltr,
       textAlign: readerTextAlign(spec),
     );
