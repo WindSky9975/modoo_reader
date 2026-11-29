@@ -501,4 +501,13 @@ class ModooLocalizationsEn extends ModooLocalizations {
   String sourceDeleted(Object name) {
     return 'Deleted $name';
   }
+
+  @override
+  String get sourcesImportUrl => 'Import from a URL';
+
+  @override
+  String get sourcesUrlHint => 'Address of a rule file; must be http or https';
+
+  @override
+  String get sourcesDisabled => 'disabled';
 }

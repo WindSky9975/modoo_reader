@@ -218,5 +218,8 @@
   "sourcesFailed": "Fetch failed: {message}",
   "sourceDelete": "Delete source",
   "sourceDeleted": "Deleted {name}",
+  "sourcesImportUrl": "Import from a URL",
+  "sourcesUrlHint": "Address of a rule file; must be http or https",
+  "sourcesDisabled": "disabled",
   "errorGeneric": "Something went wrong"
 }

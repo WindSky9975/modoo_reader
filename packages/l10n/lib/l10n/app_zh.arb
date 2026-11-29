@@ -571,5 +571,8 @@
   "sourcesNoResults": "这条规则没有返回结果",
   "sourcesFailed": "抓取失败：{message}",
   "sourceDelete": "删除书源",
-  "sourceDeleted": "已删除《{name}》"
+  "sourceDeleted": "已删除《{name}》",
+  "sourcesImportUrl": "从 URL 导入",
+  "sourcesUrlHint": "规则文件的地址，必须是 http 或 https",
+  "sourcesDisabled": "已停用"
 }

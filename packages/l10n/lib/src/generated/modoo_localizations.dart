@@ -951,6 +951,24 @@ abstract class ModooLocalizations {
   /// In zh, this message translates to:
   /// **'已删除《{name}》'**
   String sourceDeleted(Object name);
+
+  /// No description provided for @sourcesImportUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'从 URL 导入'**
+  String get sourcesImportUrl;
+
+  /// No description provided for @sourcesUrlHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'规则文件的地址，必须是 http 或 https'**
+  String get sourcesUrlHint;
+
+  /// No description provided for @sourcesDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停用'**
+  String get sourcesDisabled;
 }
 
 class _ModooLocalizationsDelegate extends LocalizationsDelegate<ModooLocalizations> {

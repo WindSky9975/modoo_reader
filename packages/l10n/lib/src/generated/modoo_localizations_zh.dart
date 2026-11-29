@@ -489,4 +489,13 @@ class ModooLocalizationsZh extends ModooLocalizations {
   String sourceDeleted(Object name) {
     return '已删除《$name》';
   }
+
+  @override
+  String get sourcesImportUrl => '从 URL 导入';
+
+  @override
+  String get sourcesUrlHint => '规则文件的地址，必须是 http 或 https';
+
+  @override
+  String get sourcesDisabled => '已停用';
 }

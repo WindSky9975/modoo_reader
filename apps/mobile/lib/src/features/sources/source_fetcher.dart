@@ -2,6 +2,22 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+/// Parses a user-typed URL for importing a rule file.
+///
+/// Only http(s) is accepted: a rule URL is fetched by the app itself, so a
+/// `file:` or `javascript:` scheme would turn "import a rule" into "read a local
+/// file". Throws [FormatException] with a message we can show directly.
+Uri parseRuleUrl(String raw) {
+  final Uri? uri = Uri.tryParse(raw.trim());
+  if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+    throw const FormatException('that is not a URL');
+  }
+  if (!uri.isScheme('http') && !uri.isScheme('https')) {
+    throw const FormatException('only http(s) URLs are allowed');
+  }
+  return uri;
+}
+
 /// Fetches a page for [RuleBookSource].
 ///
 /// Kept in the app layer on purpose: `modoo_source_engine` is pure Dart with a
