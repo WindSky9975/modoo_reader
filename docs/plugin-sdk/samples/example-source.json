@@ -1,0 +1,9 @@
+{
+  "id": "example.search",
+  "name": "示例书源（虚构站点）",
+  "baseUrl": "https://example.com",
+  "searchUrl": "https://example.com/search?q={keyword}&page={page}",
+  "outlineSelector": "@css:#results .result a.title",
+  "chapterTextSelector": "@css:#content",
+  "enabled": false
+}

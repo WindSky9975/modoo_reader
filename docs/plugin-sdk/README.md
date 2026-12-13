@@ -203,8 +203,22 @@ final class Fb2FormatParser implements BookFormatParser {
 | --- | --- | --- |
 | `@css:` | CSS 选择器，取元素 | `@css:#list a` |
 | `@regex:` | 正则，取第 1 个捕获组（没有则整段） | `@regex:<p>(.*?)</p>` |
-| `@json:` | 点路径 + `[n]` 索引 | `@json:data.list[0].name` |
+| `@json:` | 点路径 + `[n]` 索引，只用于 JSON 搜索三件套 | `@json:data.list[0].name` |
 | `@js:` | 脚本，**当前一律拒绝** | — |
+
+搜索页返回 JSON 时，`outlineSelector` 读不了它。这种规则改用三个可选字段：
+
+```json
+{
+  "searchListSelector": "@json:data.list",
+  "searchTitleSelector": "@json:title",
+  "searchUrlSelector": "@json:link"
+}
+```
+
+三者**必须同时给出**（只给一部分会在导入时被拒绝），且都要用 `@json:` 前缀。引擎按
+`searchListSelector` 找到数组，逐项读标题与链接；相对链接按搜索 URL 解析成绝对地址。
+标题为空的项跳过，有标题却没有链接的项直接报错——静默丢书比报错更难查。
 
 `@js:` 会被引擎在构造时拒绝（`SourceException`），因为脚本沙箱还没实现。让它「静默返回空结果」
 比直接报错更糟糕：用户会以为站点挂了。
@@ -224,6 +238,22 @@ final class Fb2FormatParser implements BookFormatParser {
 - **体积上限**：单次响应默认 8 MB（`RuleBookSource.maxDocumentBytes`），超了直接失败。
 
 宿主还可以传 `allowedHosts`，只允许规则自己 `baseUrl` 的主机被访问。
+
+### 5.4 调试一条规则
+
+应用里「设置 → 书源」每条规则右侧有个 🐞 按钮，进去可以按关键词逐步走
+**搜索 → 目录 → 正文**。每一步都显示：
+
+- 实际请求的 URL（含 `{keyword}` 展开后的样子）
+- 响应字符数与耗时
+- 响应开头若干字符
+
+这一步的价值在于把「没结果」拆成三种情况：页面没取到（错误卡片）、页面取到了但选择器没命中
+（结果为空但请求正常）、命中的元素没有 `href`（报错点名是哪个标题）。面板复用
+`RuleBookSource` 本身，所以调试时的行为与阅读时完全一致。
+
+一个可直接导入的样例见 [`samples/example-source.json`](samples/example-source.json)
+（指向 `example.com`，`enabled: false`，只用于看字段形状）。
 
 ---
 

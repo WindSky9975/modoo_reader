@@ -1,3 +1,4 @@
+import 'package:modoo_core/modoo_core.dart';
 import 'package:modoo_source_engine/modoo_source_engine.dart';
 import 'package:test/test.dart';
 
@@ -162,6 +163,82 @@ void main() {
 
     test('reports invalid json as a source error', () {
       expect(() => decodeJsonBody('not json'), throwsA(isA<SourceException>()));
+    });
+  });
+
+  group('json search', () {
+    const String jsonBody =
+        '{"page":1,"data":{"list":['
+        '{"title":"山海异闻录","link":"/book/1"},'
+        '{"title":"  ","link":"/book/blank"},'
+        '{"title":"夜雨手记","link":"https://example.com/book/2"}]}}';
+
+    RuleBookSource jsonSource({required String body}) => RuleBookSource(
+      rule: SourceRule.fromJson(<String, Object?>{
+        'id': 'example.json',
+        'name': 'Json',
+        'baseUrl': 'https://example.com',
+        'searchUrl': 'https://example.com/api/search?q={keyword}',
+        'outlineSelector': '@css:#unused',
+        'chapterTextSelector': '@css:#content',
+        'searchListSelector': '@json:data.list',
+        'searchTitleSelector': '@json:title',
+        'searchUrlSelector': '@json:link',
+      }),
+      fetch: (Uri url) async => body,
+    );
+
+    test('turns list items into results and resolves relative links', () async {
+      final List<SearchResult> results = await jsonSource(body: jsonBody).search('山海');
+
+      expect(results.map((SearchResult r) => r.title), <String>['山海异闻录', '夜雨手记']);
+      expect(results.map((SearchResult r) => r.bookUrl), <String>[
+        'https://example.com/book/1',
+        'https://example.com/book/2',
+      ]);
+    });
+
+    test('fails loudly when an item has a title but no link', () async {
+      final RuleBookSource source = jsonSource(body: '{"data":{"list":[{"title":"只有标题"}]}}');
+      expect(source.search('x'), throwsA(isA<SourceException>()));
+    });
+
+    test('fails loudly when the list path is not a list', () async {
+      final RuleBookSource source = jsonSource(body: '{"data":{"list":{"title":"x"}}}');
+      expect(source.search('x'), throwsA(isA<SourceException>()));
+    });
+
+    test('rejects a trio whose paths are not @json:', () async {
+      final RuleBookSource source = RuleBookSource(
+        rule: SourceRule.fromJson(<String, Object?>{
+          'id': 'example.mixed',
+          'name': 'Mixed',
+          'baseUrl': 'https://example.com',
+          'searchUrl': 'https://example.com/search?q={keyword}',
+          'outlineSelector': '@css:#unused',
+          'chapterTextSelector': '@css:#content',
+          'searchListSelector': '@css:#list',
+          'searchTitleSelector': '@json:title',
+          'searchUrlSelector': '@json:link',
+        }),
+        fetch: (Uri url) async => jsonBody,
+      );
+      expect(source.search('x'), throwsA(isA<SourceException>()));
+    });
+
+    test('a partial trio is rejected at parse time', () {
+      expect(
+        () => SourceRule.fromJson(<String, Object?>{
+          'id': 'example.partial',
+          'name': 'Partial',
+          'baseUrl': 'https://example.com',
+          'searchUrl': 'https://example.com/search?q={keyword}',
+          'outlineSelector': '@css:#list a',
+          'chapterTextSelector': '@css:#content',
+          'searchListSelector': '@json:data.list',
+        }),
+        throwsA(isA<ParseException>()),
+      );
     });
   });
 }

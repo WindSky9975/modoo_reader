@@ -69,14 +69,52 @@ final class RuleBookSource implements BookSource {
 
   @override
   Future<List<SearchResult>> search(String keyword, {int page = 1}) async {
-    final SelectorExpression selector = _selector(rule.outlineSelector, 'outlineSelector');
     final Uri url = _url(rule.searchUrl, keyword: keyword, page: page);
+    if (rule.hasJsonSearch) return _searchJson(url);
+    final SelectorExpression selector = _selector(rule.outlineSelector, 'outlineSelector');
     final String body = await _get(url);
     final List<SearchResult> results = <SearchResult>[
       for (final dom.Element element in _elements(body, selector))
         SearchResult(title: _textOf(element), bookUrl: _hrefOf(element, url)),
     ];
     return results.where((SearchResult result) => result.title.isNotEmpty).toList(growable: false);
+  }
+
+  /// Search over a JSON body using the optional selector trio.
+  ///
+  /// Kept separate from the HTML path because nothing is shared except the
+  /// template expansion and the result type: JSON rules never touch the DOM.
+  Future<List<SearchResult>> _searchJson(Uri url) async {
+    final String listPath = _jsonPath(rule.searchListSelector, 'searchListSelector');
+    final String titlePath = _jsonPath(rule.searchTitleSelector, 'searchTitleSelector');
+    final String urlPath = _jsonPath(rule.searchUrlSelector, 'searchUrlSelector');
+    final String body = await _get(url);
+    final Object? root = decodeJsonBody(body);
+    final Object? list = evaluateJsonPath(root, listPath);
+    if (list is! List<Object?>) {
+      throw SourceException('$listPath did not resolve to a list');
+    }
+    final List<SearchResult> results = <SearchResult>[];
+    for (final Object? item in list) {
+      final Object? title = evaluateJsonPath(item, titlePath);
+      final Object? link = evaluateJsonPath(item, urlPath);
+      if (title is! String || title.trim().isEmpty) continue;
+      if (link is! String || link.trim().isEmpty) {
+        throw SourceException('"${title.trim()}" has no link at $urlPath');
+      }
+      results.add(SearchResult(title: title.trim(), bookUrl: url.resolve(link.trim()).toString()));
+    }
+    return List<SearchResult>.unmodifiable(results);
+  }
+
+  /// Reads one of the JSON search paths, which must use the `@json:` prefix.
+  String _jsonPath(String? raw, String field) {
+    if (raw == null) throw SourceException('$field is missing');
+    final SelectorExpression selector = SelectorExpression.parse(raw);
+    if (selector.kind != SelectorKind.json) {
+      throw SourceException('$field must use @json:, got ${raw.split(':').first}');
+    }
+    return selector.expression;
   }
 
   @override
@@ -180,8 +218,9 @@ final class RuleBookSource implements BookSource {
             _RawElement(match.groupCount >= 1 ? (match.group(1) ?? '') : match.group(0) ?? ''),
         ];
       case SelectorKind.json:
-        throw const SourceException(
-          '@json: selectors read fields, not elements; use it for search pages only',
+        throw SourceException(
+          '@json: selectors read fields, not elements; use the JSON search trio '
+          '(searchListSelector / searchTitleSelector / searchUrlSelector)',
         );
       case SelectorKind.js:
         throw const SourceException('@js: never reaches this point');

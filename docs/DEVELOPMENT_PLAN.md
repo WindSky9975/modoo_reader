@@ -790,7 +790,8 @@ gantt
   值存 `app_settings['plugin_settings']`，插件只读得到自己的、且已合并默认值
 - 插件脚手架 `dart run tool/new_plugin.dart --name <name>` + `example_hello` —— ✅（示例插件已带两个设置）
 - **`docs/plugin-sdk/` 首版**：能力接口、manifest 字段、设置项类型、选择器语法（与 `plugin_api` v1 一起定稿，M4 内必须存在，否则 §6.7 与插件配方无文档可指）—— ✅ §3.5 已补设置契约
-- 书源 DSL 解析与执行器（css/json/regex）—— ✅（`RuleBookSource`，`@js:` 一律拒绝）
+- 书源 DSL 解析与执行器（css/json/regex）—— ✅（`RuleBookSource`；JSON 搜索走
+  `searchListSelector` / `searchTitleSelector` / `searchUrlSelector` 三件套；`@js:` 一律拒绝）
 - QuickJS 沙箱（超时/内存/域名白名单/并发限制）—— ⬜ 需要新依赖，动手前问用户
 - 书源管理 UI：导入、校验、**测试**、启用、清空 —— ✅（粘贴/URL 导入、启用开关、试抓、删除）
 - 调试面板：请求/响应/选择器命中/结果 —— ✅（书源列表 →「调试」，逐跳显示 URL、字符数、耗时、
