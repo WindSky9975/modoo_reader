@@ -12,6 +12,7 @@ final class SearchHit {
     required this.charOffset,
     required this.length,
     required this.snippet,
+    this.snippetMatchStart = 0,
   });
 
   /// Index of the chapter that contains the hit.
@@ -28,6 +29,13 @@ final class SearchHit {
 
   /// A short window around the match, with the match left in place.
   final String snippet;
+
+  /// Where the match starts inside [snippet].
+  ///
+  /// Computed here rather than by the UI because [snippet] is trimmed, and
+  /// re-finding the query in a trimmed window gets the offset wrong whenever the
+  /// match itself starts with whitespace. The match is [length] characters long.
+  final int snippetMatchStart;
 
   @override
   String toString() => 'SearchHit($chapterIndex@$charOffset "$snippet")';
@@ -74,13 +82,17 @@ List<SearchHit> searchBook({
     }
     final int from = (at - snippetRadius).clamp(chapter.startOffset, chapter.endOffset);
     final int to = (at + needle.length + snippetRadius).clamp(from, chapter.endOffset);
+    final int matchInRaw = at - from;
+    final String raw = text.substring(from, to).replaceAll('\n', ' ');
+    final int leading = raw.length - raw.trimLeft().length;
     hits.add(
       SearchHit(
         chapterIndex: chapterIndex,
         chapterTitle: chapter.title,
         charOffset: at - chapter.startOffset,
         length: needle.length,
-        snippet: text.substring(from, to).replaceAll('\n', ' ').trim(),
+        snippet: raw.trim(),
+        snippetMatchStart: (matchInRaw - leading).clamp(0, raw.trim().length),
       ),
     );
     if (hits.length >= maxHits) break;

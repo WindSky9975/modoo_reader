@@ -132,6 +132,34 @@ void main() {
       expect(hits, hasLength(1));
       expect(hits.single.snippet, isNot(contains('\n')));
     });
+
+    test('reports where the match sits inside the snippet', () {
+      final chapters = splitter.split(_book);
+      final hits = searchBook(text: _book, chapters: chapters, query: '风从北面来');
+      final hit = hits.single;
+      final start = hit.snippetMatchStart;
+      expect(
+        hit.snippet.substring(start, start + hit.length),
+        '风从北面来',
+        reason: 'the UI highlights exactly this range',
+      );
+    });
+
+    test('snippet match offset survives text before the match', () {
+      const book = '第一章 起点\n\n\n城里的灯亮了。\n';
+      final chapters = splitter.split(book);
+      final hits = searchBook(text: book, chapters: chapters, query: '城里的灯');
+      final hit = hits.single;
+      expect(
+        hit.snippetMatchStart,
+        hit.snippet.indexOf('城里的灯'),
+        reason: 'the offset must count the text the snippet kept in front',
+      );
+      expect(
+        hit.snippet.substring(hit.snippetMatchStart, hit.snippetMatchStart + hit.length),
+        '城里的灯',
+      );
+    });
   });
 
   group('pinchFontSize', () {

@@ -50,4 +50,34 @@ void main() {
     expect(find.text('主题'), findsOneWidget);
     expect(find.byIcon(Icons.palette_outlined), findsOneWidget);
   });
+
+  group('snippetSpan', () {
+    test('splits the snippet around the match', () {
+      final span = snippetSpan(snippet: '风从北面来，带着湿气。', matchStart: 0, matchLength: 5);
+      final children = span.children!;
+      expect((children[0] as TextSpan).text, '风从北面来');
+      expect((children[0] as TextSpan).style?.fontWeight, FontWeight.w600);
+      expect((children[1] as TextSpan).text, '，带着湿气。');
+    });
+
+    test('keeps the text in front of the match', () {
+      final span = snippetSpan(snippet: '第一章 起点   城里的灯亮了。', matchStart: 9, matchLength: 4);
+      final children = span.children!;
+      expect((children[0] as TextSpan).text, '第一章 起点   ');
+      expect((children[1] as TextSpan).text, '城里的灯');
+      expect((children[2] as TextSpan).text, '亮了。');
+    });
+
+    test('falls back to one span when there is no match to show', () {
+      final span = snippetSpan(snippet: '城里的灯亮了。', matchStart: 4, matchLength: 0);
+      expect(span.children, isNull);
+      expect(span.text, '城里的灯亮了。');
+    });
+
+    test('clamps a match that runs past the end', () {
+      final span = snippetSpan(snippet: '城里的灯', matchStart: 2, matchLength: 99);
+      expect((span.children![0] as TextSpan).text, '城里');
+      expect((span.children![1] as TextSpan).text, '的灯');
+    });
+  });
 }

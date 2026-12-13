@@ -2138,6 +2138,7 @@ class _SearchSheetState extends State<_SearchSheet> {
   final TextEditingController _query = TextEditingController();
   List<SearchHit> _hits = const <SearchHit>[];
   bool _searched = false;
+  String _lastQuery = '';
 
   @override
   void dispose() {
@@ -2151,6 +2152,7 @@ class _SearchSheetState extends State<_SearchSheet> {
       setState(() {
         _hits = const <SearchHit>[];
         _searched = false;
+        _lastQuery = '';
       });
       return;
     }
@@ -2167,6 +2169,7 @@ class _SearchSheetState extends State<_SearchSheet> {
     setState(() {
       _hits = searchBook(text: widget.bookText, chapters: spans, query: query);
       _searched = true;
+      _lastQuery = query;
     });
   }
 
@@ -2208,7 +2211,7 @@ class _SearchSheetState extends State<_SearchSheet> {
                   final SearchHit hit = _hits[index];
                   return ListTile(
                     dense: true,
-                    title: Text(hit.snippet, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    title: _snippetText(hit, query: _lastQuery),
                     subtitle: Text(
                       '${hit.chapterTitle} · ${hit.charOffset + 1}',
                       maxLines: 1,
@@ -2222,6 +2225,25 @@ class _SearchSheetState extends State<_SearchSheet> {
           ],
         ),
       ),
+    );
+  }
+
+  /// The snippet with the match emphasised, so a long result list can be
+  /// scanned without reading every line.
+  Widget _snippetText(SearchHit hit, {required String query}) {
+    if (query.isEmpty) {
+      return Text(hit.snippet, maxLines: 2, overflow: TextOverflow.ellipsis);
+    }
+    return Text.rich(
+      snippetSpan(
+        snippet: hit.snippet,
+        matchStart: hit.snippetMatchStart,
+        matchLength: hit.length,
+        style: Theme.of(context).textTheme.bodyMedium,
+        matchColor: Theme.of(context).colorScheme.primary,
+      ),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
     );
   }
 }
