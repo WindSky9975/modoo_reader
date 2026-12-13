@@ -5,6 +5,7 @@ import 'package:modoo_l10n/modoo_l10n.dart';
 import 'package:modoo_ui/modoo_ui.dart';
 
 import '../../providers/app_providers.dart';
+import '../plugins/plugins_page.dart';
 import '../sources/source_rules_page.dart';
 import '../stats/duration_format.dart';
 import '../stats/stats_page.dart';
@@ -78,6 +79,18 @@ class SettingsPage extends ConsumerWidget {
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (BuildContext context) => const SourceRulesPage()),
             ),
+          ),
+          ModooSectionHeader(title: context.l10n.pluginsSection),
+          ListTile(
+            leading: const Icon(Icons.extension_outlined),
+            title: Text(context.l10n.pluginsTitle),
+            subtitle: Text(
+              context.l10n.pluginsCount(ref.watch(pluginRegistryProvider).plugins.length),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (BuildContext context) => const PluginsPage())),
           ),
         ],
       ),

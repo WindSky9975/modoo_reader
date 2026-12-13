@@ -1753,3 +1753,124 @@ final class AppThemeProvider
 }
 
 String _$appThemeHash() => r'b7d05314b1f3f47893506290e2db8e33de5e1cc3';
+
+/// Storage for the settings plugins declare in their manifests.
+
+@ProviderFor(pluginSettingsStore)
+final pluginSettingsStoreProvider = PluginSettingsStoreProvider._();
+
+/// Storage for the settings plugins declare in their manifests.
+
+final class PluginSettingsStoreProvider
+    extends $FunctionalProvider<PluginSettingsStore, PluginSettingsStore, PluginSettingsStore>
+    with $Provider<PluginSettingsStore> {
+  /// Storage for the settings plugins declare in their manifests.
+  PluginSettingsStoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pluginSettingsStoreProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pluginSettingsStoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<PluginSettingsStore> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  PluginSettingsStore create(Ref ref) {
+    return pluginSettingsStore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PluginSettingsStore value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PluginSettingsStore>(value),
+    );
+  }
+}
+
+String _$pluginSettingsStoreHash() => r'1b36ce94955137a3e9b41991c9922192be99dda1';
+
+/// Stored plugin settings, keyed by plugin id then setting id.
+///
+/// Writes go through the repository and land back in [state], so the plugins
+/// page reflects a change without a restart; the registry itself only reads
+/// settings once at startup, which the page says out loud.
+
+@ProviderFor(PluginSettingsController)
+final pluginSettingsControllerProvider = PluginSettingsControllerProvider._();
+
+/// Stored plugin settings, keyed by plugin id then setting id.
+///
+/// Writes go through the repository and land back in [state], so the plugins
+/// page reflects a change without a restart; the registry itself only reads
+/// settings once at startup, which the page says out loud.
+final class PluginSettingsControllerProvider
+    extends $AsyncNotifierProvider<PluginSettingsController, Map<String, Map<String, Object?>>> {
+  /// Stored plugin settings, keyed by plugin id then setting id.
+  ///
+  /// Writes go through the repository and land back in [state], so the plugins
+  /// page reflects a change without a restart; the registry itself only reads
+  /// settings once at startup, which the page says out loud.
+  PluginSettingsControllerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pluginSettingsControllerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pluginSettingsControllerHash();
+
+  @$internal
+  @override
+  PluginSettingsController create() => PluginSettingsController();
+}
+
+String _$pluginSettingsControllerHash() => r'ffc4e3fa13c176ead82d8ff4d3b61635fb9a5fbb';
+
+/// Stored plugin settings, keyed by plugin id then setting id.
+///
+/// Writes go through the repository and land back in [state], so the plugins
+/// page reflects a change without a restart; the registry itself only reads
+/// settings once at startup, which the page says out loud.
+
+abstract class _$PluginSettingsController
+    extends $AsyncNotifier<Map<String, Map<String, Object?>>> {
+  FutureOr<Map<String, Map<String, Object?>>> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<
+              AsyncValue<Map<String, Map<String, Object?>>>,
+              Map<String, Map<String, Object?>>
+            >;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                AsyncValue<Map<String, Map<String, Object?>>>,
+                Map<String, Map<String, Object?>>
+              >,
+              AsyncValue<Map<String, Map<String, Object?>>>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}

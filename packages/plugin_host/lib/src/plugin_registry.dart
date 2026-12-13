@@ -28,22 +28,37 @@ final class PluginRegistry {
     required List<ModooPlugin> plugins,
     required ModooLogger logger,
     String sdkVersion = ModooPluginApi.version,
-    Map<String, Object?> settings = const <String, Object?>{},
+    Map<String, Map<String, Object?>> pluginSettings = const <String, Map<String, Object?>>{},
   }) : _plugins = List<ModooPlugin>.unmodifiable(plugins),
        _logger = logger,
        _sdkVersion = Version.parse(sdkVersion),
-       _context = _RegistryContext(logger, settings);
+       _storedSettings = pluginSettings;
 
   final List<ModooPlugin> _plugins;
   final ModooLogger _logger;
   final Version _sdkVersion;
-  final _RegistryContext _context;
+  final Map<String, Map<String, Object?>> _storedSettings;
+  final _Bindings _bindings = _Bindings();
   final Map<String, PluginState> _states = <String, PluginState>{};
 
   /// All plugins in registry order, regardless of state.
   List<ModooPlugin> get plugins => _plugins;
 
   PluginState stateOf(String pluginId) => _states[pluginId] ?? PluginState.disabled;
+
+  /// Effective settings of [pluginId]: declared defaults with stored values
+  /// applied where valid. Empty for an unknown plugin.
+  Map<String, Object?> settingsOf(String pluginId) {
+    for (final ModooPlugin plugin in _plugins) {
+      if (plugin.manifest.id == pluginId) {
+        return resolvePluginSettings(
+          plugin.manifest.settings,
+          _storedSettings[pluginId] ?? const <String, Object?>{},
+        );
+      }
+    }
+    return const <String, Object?>{};
+  }
 
   /// Runs every plugin that is compatible with this host.
   ///
@@ -60,7 +75,9 @@ final class PluginRegistry {
         continue;
       }
       try {
-        await plugin.register(_context);
+        await plugin.register(
+          _PluginContext(logger: _logger, bindings: _bindings, settings: settingsOf(manifest.id)),
+        );
         _states[manifest.id] = PluginState.active;
       } on Object catch (error, stackTrace) {
         _states[manifest.id] = PluginState.failed;
@@ -83,10 +100,10 @@ final class PluginRegistry {
   }
 
   /// All services bound for [T], in registration order.
-  List<T> resolveAll<T>() => _context.resolveAll<T>();
+  List<T> resolveAll<T>() => _bindings.resolveAll<T>();
 
   /// The first service bound for [T], or null.
-  T? resolve<T>() => _context.resolve<T>();
+  T? resolve<T>() => _bindings.resolve<T>();
 
   /// Parsers of active plugins.
   List<BookFormatParser> get formatParsers => resolveAll<BookFormatParser>();
@@ -104,23 +121,21 @@ final class PluginRegistry {
   TtsEngine? get ttsEngine => resolve<TtsEngine>();
 }
 
-final class _RegistryContext implements PluginContext {
-  _RegistryContext(this._logger, this._settings);
-
-  final ModooLogger _logger;
-  final Map<String, Object?> _settings;
+/// Services bound by every plugin, keyed by capability type.
+///
+/// Shared by the whole registry: a plugin may resolve a service that another
+/// plugin bound, which is how format plugins get a TTS engine without
+/// depending on it.
+final class _Bindings {
   final Map<Type, List<Object>> _services = <Type, List<Object>>{};
 
-  @override
-  void bind<T>(T service, {Set<Type> types = const <Type>{}}) {
+  void bind<T>(T service, Set<Type> types) {
     final keys = types.isEmpty ? <Type>{T} : types;
-    _services.putIfAbsent(T, () => <Object>[]);
-    for (final key in keys) {
+    for (final Type key in keys) {
       _services.putIfAbsent(key, () => <Object>[]).add(service as Object);
     }
   }
 
-  @override
   T? resolve<T>() {
     final services = _services[T];
     if (services == null || services.isEmpty) return null;
@@ -132,10 +147,29 @@ final class _RegistryContext implements PluginContext {
     if (services == null) return const <Never>[];
     return services.cast<T>();
   }
+}
+
+final class _PluginContext implements PluginContext {
+  _PluginContext({required ModooLogger logger, required _Bindings bindings, required this.settings})
+    : _logger = logger,
+      _bindings = bindings;
+
+  final ModooLogger _logger;
+  final _Bindings _bindings;
+
+  /// Only this plugin's settings, with defaults applied, so one plugin can
+  /// never read another's configuration by guessing a key.
+  final Map<String, Object?> settings;
+
+  @override
+  void bind<T>(T service, {Set<Type> types = const <Type>{}}) => _bindings.bind<T>(service, types);
+
+  @override
+  T? resolve<T>() => _bindings.resolve<T>();
 
   @override
   void log(String message) => _logger.info(message);
 
   @override
-  Object? readSetting(String key) => _settings[key];
+  Object? readSetting(String key) => settings[key];
 }

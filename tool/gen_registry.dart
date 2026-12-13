@@ -30,7 +30,7 @@ Future<void> main() async {
   buffer
     ..writeln()
     ..writeln('/// Plugins compiled into this build, in registration order.')
-    ..writeln('List<ModooPlugin> buildPluginList() => <ModooPlugin>[');
+    ..writeln('List<ModooPlugin> buildPluginRegistry() => <ModooPlugin>[');
   for (final plugin in plugins) {
     buffer.writeln('  ${plugin.alias}.createPlugin(),');
   }

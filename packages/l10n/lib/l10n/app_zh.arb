@@ -605,5 +605,16 @@
   "sourceDeleted": "已删除《{name}》",
   "sourcesImportUrl": "从 URL 导入",
   "sourcesUrlHint": "规则文件的地址，必须是 http 或 https",
-  "sourcesDisabled": "已停用"
+  "sourcesDisabled": "已停用",
+  "pluginsSection": "插件",
+  "pluginsTitle": "插件",
+  "pluginsHint": "插件在编译期打包进应用，这里只调整它们声明的设置。",
+  "pluginsRestartHint": "设置改动在下次启动后生效。",
+  "pluginsCount": "{count} 个插件",
+  "pluginsVersion": "版本 {version}",
+  "pluginsSettingsEmpty": "这个插件没有可调整的设置。",
+  "pluginStateActive": "已启用",
+  "pluginStateDisabled": "未启用",
+  "pluginStateIncompatible": "与本版本不兼容",
+  "pluginStateFailed": "加载失败"
 }

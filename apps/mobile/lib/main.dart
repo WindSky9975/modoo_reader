@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'src/app/app.dart';
+import 'src/features/plugins/plugin_settings_store.dart';
 import 'src/plugins/registry.g.dart';
 import 'src/providers/app_providers.dart';
 
@@ -25,12 +26,21 @@ Future<void> main() async {
   final libraryDir = Directory(p.join(supportDir.path, 'library'));
   await libraryDir.create(recursive: true);
 
-  final registry = PluginRegistry(plugins: buildPluginList(), logger: logger);
-  await registry.initialize();
-
   // Read once so the first frame already paints the saved theme and reader
   // does not reflow on open (a late reflow would drop the restored page).
-  final settings = await DriftSettingsRepository(database).read();
+  final settingsRepository = DriftSettingsRepository(database);
+  final settings = await settingsRepository.read();
+
+  // Plugins read their settings during registration, which happens before the
+  // first frame, so the stored values have to be loaded first.
+  final pluginSettings = await PluginSettingsStore(settingsRepository).read();
+
+  final registry = PluginRegistry(
+    plugins: buildPluginRegistry(),
+    logger: logger,
+    pluginSettings: pluginSettings,
+  );
+  await registry.initialize();
 
   runApp(
     ProviderScope(
@@ -40,7 +50,7 @@ Future<void> main() async {
         pluginRegistryProvider.overrideWithValue(registry),
         libraryDirectoryProvider.overrideWithValue(libraryDir),
         initialReaderSettingsProvider.overrideWithValue(settings),
-        settingsRepositoryProvider.overrideWithValue(DriftSettingsRepository(database)),
+        settingsRepositoryProvider.overrideWithValue(settingsRepository),
       ],
       child: const ModooApp(),
     ),

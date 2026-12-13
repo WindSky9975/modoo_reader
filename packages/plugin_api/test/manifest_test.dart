@@ -44,7 +44,7 @@ void main() {
   });
 
   test('sdk range format is declared in one place', () {
-    expect(ModooPluginApi.versionRange, '>=0.1.0 <1.0.0');
-    expect(ModooPluginApi.version, '0.1.0');
+    expect(ModooPluginApi.versionRange, '>=1.0.0 <2.0.0');
+    expect(ModooPluginApi.version, '1.0.0');
   });
 }

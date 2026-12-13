@@ -1,6 +1,6 @@
-﻿name: modoo_plugin_api
+name: modoo_plugin_api
 description: "The stable contract between the app and its plugins. Independent SemVer."
-version: 0.1.0
+version: 1.0.0
 publish_to: none
 
 environment:

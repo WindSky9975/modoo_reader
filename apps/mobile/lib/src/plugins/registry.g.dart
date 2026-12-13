@@ -14,7 +14,7 @@ import 'package:modoo_format_markdown/modoo_format_markdown.dart' as modoo_forma
 import 'package:modoo_format_txt/modoo_format_txt.dart' as modoo_format_txt;
 
 /// Plugins compiled into this build, in registration order.
-List<ModooPlugin> buildPluginList() => <ModooPlugin>[
+List<ModooPlugin> buildPluginRegistry() => <ModooPlugin>[
   modoo_example_hello.createPlugin(),
   modoo_format_epub.createPlugin(),
   modoo_format_html.createPlugin(),

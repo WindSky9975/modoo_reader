@@ -1017,6 +1017,72 @@ abstract class ModooLocalizations {
   /// In zh, this message translates to:
   /// **'已停用'**
   String get sourcesDisabled;
+
+  /// No description provided for @pluginsSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件'**
+  String get pluginsSection;
+
+  /// No description provided for @pluginsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件'**
+  String get pluginsTitle;
+
+  /// No description provided for @pluginsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件在编译期打包进应用，这里只调整它们声明的设置。'**
+  String get pluginsHint;
+
+  /// No description provided for @pluginsRestartHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置改动在下次启动后生效。'**
+  String get pluginsRestartHint;
+
+  /// No description provided for @pluginsCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个插件'**
+  String pluginsCount(Object count);
+
+  /// No description provided for @pluginsVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本 {version}'**
+  String pluginsVersion(Object version);
+
+  /// No description provided for @pluginsSettingsEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个插件没有可调整的设置。'**
+  String get pluginsSettingsEmpty;
+
+  /// No description provided for @pluginStateActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'已启用'**
+  String get pluginStateActive;
+
+  /// No description provided for @pluginStateDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'未启用'**
+  String get pluginStateDisabled;
+
+  /// No description provided for @pluginStateIncompatible.
+  ///
+  /// In zh, this message translates to:
+  /// **'与本版本不兼容'**
+  String get pluginStateIncompatible;
+
+  /// No description provided for @pluginStateFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载失败'**
+  String get pluginStateFailed;
 }
 
 class _ModooLocalizationsDelegate extends LocalizationsDelegate<ModooLocalizations> {

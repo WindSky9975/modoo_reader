@@ -524,4 +524,41 @@ class ModooLocalizationsZh extends ModooLocalizations {
 
   @override
   String get sourcesDisabled => '已停用';
+
+  @override
+  String get pluginsSection => '插件';
+
+  @override
+  String get pluginsTitle => '插件';
+
+  @override
+  String get pluginsHint => '插件在编译期打包进应用，这里只调整它们声明的设置。';
+
+  @override
+  String get pluginsRestartHint => '设置改动在下次启动后生效。';
+
+  @override
+  String pluginsCount(Object count) {
+    return '$count 个插件';
+  }
+
+  @override
+  String pluginsVersion(Object version) {
+    return '版本 $version';
+  }
+
+  @override
+  String get pluginsSettingsEmpty => '这个插件没有可调整的设置。';
+
+  @override
+  String get pluginStateActive => '已启用';
+
+  @override
+  String get pluginStateDisabled => '未启用';
+
+  @override
+  String get pluginStateIncompatible => '与本版本不兼容';
+
+  @override
+  String get pluginStateFailed => '加载失败';
 }

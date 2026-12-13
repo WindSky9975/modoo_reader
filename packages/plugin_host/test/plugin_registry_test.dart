@@ -7,10 +7,10 @@ void main() {
   group('VersionConstraint', () {
     test('accepts a version inside the range', () {
       final constraint = VersionConstraint.parse(ModooPluginApi.versionRange);
-      expect(constraint.allows(Version.parse('0.1.0')), isTrue);
-      expect(constraint.allows(Version.parse('0.9.9')), isTrue);
-      expect(constraint.allows(Version.parse('1.0.0')), isFalse);
-      expect(constraint.allows(Version.parse('0.0.9')), isFalse);
+      expect(constraint.allows(Version.parse('1.0.0')), isTrue);
+      expect(constraint.allows(Version.parse('1.9.9')), isTrue);
+      expect(constraint.allows(Version.parse('2.0.0')), isFalse);
+      expect(constraint.allows(Version.parse('0.9.9')), isFalse);
     });
 
     test('supports caret ranges', () {
@@ -68,6 +68,27 @@ void main() {
       expect(registry.stateOf('modoo.format.txt'), PluginState.active);
       expect(registry.formatParsers, hasLength(1));
     });
+
+    test('gives each plugin only its own effective settings', () async {
+      final first = _SettingsPlugin(id: 'modoo.a');
+      final second = _SettingsPlugin(id: 'modoo.b');
+      final registry = PluginRegistry(
+        plugins: <ModooPlugin>[first, second],
+        logger: const SilentLogger(),
+        pluginSettings: <String, Map<String, Object?>>{
+          'modoo.a': <String, Object?>{'nick': 'ada', 'size': 99},
+        },
+      );
+
+      await registry.initialize();
+
+      expect(first.seen['nick'], 'ada');
+      expect(first.seen['size'], 20);
+      expect(second.seen['nick'], '');
+      expect(second.seen['size'], 10);
+      expect(registry.settingsOf('modoo.a'), <String, Object?>{'nick': 'ada', 'size': 20});
+      expect(registry.settingsOf('modoo.missing'), isEmpty);
+    });
   });
 }
 
@@ -93,6 +114,31 @@ final class _FakePlugin implements ModooPlugin {
 
   @override
   Future<void> register(PluginContext context) async => context.bind<BookFormatParser>(_parser);
+}
+
+final class _SettingsPlugin implements ModooPlugin {
+  _SettingsPlugin({required this.id});
+
+  final String id;
+  final Map<String, Object?> seen = <String, Object?>{};
+
+  @override
+  PluginManifest get manifest => PluginManifest(
+    id: id,
+    name: 'Settings',
+    version: '0.1.0',
+    sdkConstraint: ModooPluginApi.versionRange,
+    settings: const <PluginSetting>[
+      IntSetting(id: 'size', label: 'Size', min: 10, max: 20),
+      TextSetting(id: 'nick', label: 'Nick'),
+    ],
+  );
+
+  @override
+  Future<void> register(PluginContext context) async {
+    seen['size'] = context.readSetting('size');
+    seen['nick'] = context.readSetting('nick');
+  }
 }
 
 final class _ThrowingPlugin implements ModooPlugin {

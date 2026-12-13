@@ -236,5 +236,16 @@
   "sourcesImportUrl": "Import from a URL",
   "sourcesUrlHint": "Address of a rule file; must be http or https",
   "sourcesDisabled": "disabled",
-  "errorGeneric": "Something went wrong"
+  "errorGeneric": "Something went wrong",
+  "pluginsSection": "Plugins",
+  "pluginsTitle": "Plugins",
+  "pluginsHint": "Plugins are compiled into the app; this page only edits the settings they declare.",
+  "pluginsRestartHint": "Changes take effect on the next launch.",
+  "pluginsCount": "{count} plugins",
+  "pluginsVersion": "Version {version}",
+  "pluginsSettingsEmpty": "This plugin has no adjustable settings.",
+  "pluginStateActive": "Active",
+  "pluginStateDisabled": "Off",
+  "pluginStateIncompatible": "Incompatible with this build",
+  "pluginStateFailed": "Failed to load"
 }

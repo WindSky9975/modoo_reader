@@ -10,5 +10,6 @@ library;
 export 'src/api_version.dart';
 export 'src/book_format.dart';
 export 'src/plugin.dart';
+export 'src/plugin_settings.dart';
 export 'src/sync.dart';
 export 'src/tts.dart';

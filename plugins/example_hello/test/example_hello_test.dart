@@ -8,6 +8,11 @@ void main() {
     expect(plugin.manifest.id, 'modoo.example.hello');
     expect(plugin.manifest.version, '0.1.0');
     expect(plugin.manifest.capabilities, isEmpty);
+    expect(plugin.manifest.sdkConstraint, ModooPluginApi.versionRange);
+    expect(plugin.manifest.settings.map((PluginSetting setting) => setting.id), <String>[
+      'verbose',
+      'greeting',
+    ]);
   });
 
   test('registering only logs', () async {

@@ -12,6 +12,7 @@ import 'package:modoo_source_engine/modoo_source_engine.dart';
 import 'package:modoo_ui/modoo_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../features/plugins/plugin_settings_store.dart';
 import '../features/settings/backup_service.dart';
 
 part 'app_providers.g.dart';
@@ -255,4 +256,33 @@ AppThemeVariant appTheme(Ref ref) {
     if (variant.name == id) return variant;
   }
   return AppThemeVariant.paper;
+}
+
+/// Storage for the settings plugins declare in their manifests.
+@Riverpod(keepAlive: true)
+PluginSettingsStore pluginSettingsStore(Ref ref) =>
+    PluginSettingsStore(ref.watch(settingsRepositoryProvider));
+
+/// Stored plugin settings, keyed by plugin id then setting id.
+///
+/// Writes go through the repository and land back in [state], so the plugins
+/// page reflects a change without a restart; the registry itself only reads
+/// settings once at startup, which the page says out loud.
+@Riverpod(keepAlive: true)
+class PluginSettingsController extends _$PluginSettingsController {
+  @override
+  Future<Map<String, Map<String, Object?>>> build() =>
+      ref.watch(pluginSettingsStoreProvider).read();
+
+  Future<void> setValue({
+    required String pluginId,
+    required String settingId,
+    required Object? value,
+  }) async {
+    final PluginSettingsStore store = ref.read(pluginSettingsStoreProvider);
+    await store.setValue(pluginId: pluginId, settingId: settingId, value: value);
+    final Map<String, Map<String, Object?>> next = await store.read();
+    if (!ref.mounted) return;
+    state = AsyncData<Map<String, Map<String, Object?>>>(next);
+  }
 }

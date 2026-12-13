@@ -10,7 +10,21 @@
 
 ## [Unreleased]
 
-_暂无改动。_
+### Added
+
+- **插件设置（M4）**：插件在 `manifest.settings` 里声明 `BoolSetting` / `IntSetting` /
+  `SelectSetting` / `TextSetting`，宿主按类型自动渲染成开关、滑杆、分段按钮与输入框，值存进
+  `app_settings['plugin_settings']`。宿主给每个插件一份只含自己设置、已合并默认值的视图，
+  `readSetting` 读不到别人的键；未知键与非法值（类型不对、越界）回落默认值，所以插件改字段名、
+  删字段都不用写迁移。设置在下次启动生效。
+- **插件页**：设置 → 插件，列出本构建里的每个插件（名称、id、版本、状态），并就地编辑它声明的设置。
+
+### Changed
+
+- **`plugin_api` 冻结为 1.0.0**（`ModooPluginApi.version` / `versionRange` 同步为
+  `>=1.0.0 <2.0.0`）。此后的变更只做加法；破坏性修改要 2.0 + ADR。插件 manifest 请引用
+  `ModooPluginApi.versionRange` 而不是抄字面量范围（[ADR-0012](docs/adr/0012-plugin-api-v1-freeze.md)）。
+- 生成的插件注册表入口由 `buildPluginList()` 改名为 `buildPluginRegistry()`，与文档、计划一致。
 
 ## [0.1.0] - 2026-11-29
 

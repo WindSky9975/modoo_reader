@@ -46,7 +46,7 @@ plugins/
 2. `lib/<包名>.dart` 里存在顶层函数 `ModooPlugin createPlugin()`；
 3. 该包只依赖 `modoo_plugin_api`（不依赖 `modoo_core`、`modoo_data`、`modoo_ui`）。
 
-生成物是 `apps/mobile/lib/src/plugins/registry.g.dart` 里的 `buildPluginList()`，
+生成物是 `apps/mobile/lib/src/plugins/registry.g.dart` 里的 `buildPluginRegistry()`，
 **它由脚本生成，不要手改**；也是全仓库唯一允许 import `plugins/*` 的文件。
 
 ---
@@ -65,7 +65,7 @@ final class HelloPlugin implements ModooPlugin {
     id: 'modoo.example.hello',
     name: 'Hello',
     version: '0.1.0',
-    sdkConstraint: '>=0.1.0 <1.0.0',
+    sdkConstraint: ModooPluginApi.versionRange,
   );
 
   @override
@@ -82,6 +82,48 @@ ModooPlugin createPlugin() => const HelloPlugin();
 - `manifest` 必须是 `const`：宿主在 `register` 之前就要展示它，注册失败也能显示。
 - `register` 里**不要做慢 I/O**：它在启动路径上，且失败会把这个插件标成 `failed`。
 - `manifest.id` 用反域名式并**永久稳定**：用户的设置按 id 存，改 id 等于丢设置。
+- `sdkConstraint` 写 `ModooPluginApi.versionRange`，不要抄字面量：抄下来的范围会在契约升级那天
+  静默变成「不兼容」。
+
+---
+
+## 3.5 设置：声明，而不是画界面
+
+插件不写设置界面。你在 `manifest.settings` 里声明有哪些设置，宿主按类型自动渲染成开关、滑杆、
+分段按钮或输入框（`apps/mobile/lib/src/features/plugins/plugins_page.dart`）。
+
+```dart
+settings: const <PluginSetting>[
+  BoolSetting(id: 'verbose', label: 'Log on every page turn'),
+  IntSetting(id: 'maxChars', label: 'Characters per segment', min: 20, max: 200, defaultValue: 80),
+  SelectSetting(
+    id: 'greeting',
+    label: 'Greeting',
+    options: <SelectOption>[
+      SelectOption(value: 'formal', label: 'Hello'),
+      SelectOption(value: 'casual', label: 'Hi'),
+    ],
+  ),
+  TextSetting(id: 'nick', label: 'Nickname'),
+],
+```
+
+| 类型 | 控件 | 没设置时的值 |
+| --- | --- | --- |
+| `BoolSetting` | 开关 | `defaultValue`（必填，默认 `false`） |
+| `IntSetting` | 滑杆 | `defaultValue`，缺省 `min`；越界会被夹回区间 |
+| `SelectSetting` | 分段按钮 | `defaultValue`，不在 `options` 里则取第一个 |
+| `TextSetting` | 输入框 | `defaultValue ?? ''` |
+
+读法只有一种：`context.readSetting('maxChars')`，返回**已合并默认值**的当前值，且**只能读自己的**设置
+（宿主给每个插件一份隔离的视图，`resolvePluginSettings` 负责丢弃未知键、把类型或范围不对的值回落成
+默认值）。所以改字段名、删字段都不需要写迁移：旧值会被安全忽略。
+
+两条约定：
+
+- `id` 一旦发布就不要改：它是存储键。
+- 设置在**下次启动**生效——宿主在 `register` 之前读一次设置，`readSetting` 返回的是那次快照，
+  没有实时刷新。所以别把设置值缓存成「以后可能变化」的状态：它就是本进程的常量。
 
 ---
 

@@ -785,15 +785,18 @@ gantt
 
 #### M4 · 插件 SDK 与书源（W14–W19，60h）→ `v0.5.0-beta`
 
-- `plugin_api` v1 定稿 + 注册表（`buildPluginRegistry()`）+ 插件设置自动渲染
-- 插件脚手架 `dart run tool/new_plugin.dart --name <name>` + `example_hello`
-- **`docs/plugin-sdk/` 首版**：能力接口、manifest 字段、设置项类型、选择器语法（与 `plugin_api` v1 一起定稿，M4 内必须存在，否则 §6.7 与插件配方无文档可指）
-- 书源 DSL 解析与执行器（css/json/regex）
-- QuickJS 沙箱（超时/内存/域名白名单/并发限制）
-- 书源管理 UI：导入、校验、**测试**、启用、清空
-- 调试面板：请求/响应/选择器命中/结果
-- TTS：断句、语速、定时、后台播放、锁屏控制
-- 示例插件 3 个（hello、示例书源、示例 TTS）
+- `plugin_api` v1 定稿 + 注册表（`buildPluginRegistry()`）+ 插件设置自动渲染 —— ✅ v1.0.0 已冻结
+  （[ADR-0012](adr/0012-plugin-api-v1-freeze.md)）；`Bool/Int/Select/Text` 四类设置由宿主渲染，
+  值存 `app_settings['plugin_settings']`，插件只读得到自己的、且已合并默认值
+- 插件脚手架 `dart run tool/new_plugin.dart --name <name>` + `example_hello` —— ✅（示例插件已带两个设置）
+- **`docs/plugin-sdk/` 首版**：能力接口、manifest 字段、设置项类型、选择器语法（与 `plugin_api` v1 一起定稿，M4 内必须存在，否则 §6.7 与插件配方无文档可指）—— ✅ §3.5 已补设置契约
+- 书源 DSL 解析与执行器（css/json/regex）—— ✅（`RuleBookSource`，`@js:` 一律拒绝）
+- QuickJS 沙箱（超时/内存/域名白名单/并发限制）—— ⬜ 需要新依赖，动手前问用户
+- 书源管理 UI：导入、校验、**测试**、启用、清空 —— ✅（粘贴/URL 导入、启用开关、试抓、删除）
+- 调试面板：请求/响应/选择器命中/结果 —— ⬜
+- TTS：断句、语速、定时、后台播放、锁屏控制 —— 断句 + 语速 ✅；定时/后台/锁屏 ⬜（后台播放需要
+  `audio_service` 一类依赖，动手前问用户）
+- 示例插件 3 个（hello、示例书源、示例 TTS）—— hello ✅；示例书源与示例 TTS ⬜
 
 > ⚠️ 这 6 周横跨 2027 年春节（2/6），实际可用时间按 −1 周计。
 

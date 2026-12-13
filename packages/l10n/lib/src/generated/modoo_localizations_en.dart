@@ -536,4 +536,42 @@ class ModooLocalizationsEn extends ModooLocalizations {
 
   @override
   String get sourcesDisabled => 'disabled';
+
+  @override
+  String get pluginsSection => 'Plugins';
+
+  @override
+  String get pluginsTitle => 'Plugins';
+
+  @override
+  String get pluginsHint =>
+      'Plugins are compiled into the app; this page only edits the settings they declare.';
+
+  @override
+  String get pluginsRestartHint => 'Changes take effect on the next launch.';
+
+  @override
+  String pluginsCount(Object count) {
+    return '$count plugins';
+  }
+
+  @override
+  String pluginsVersion(Object version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get pluginsSettingsEmpty => 'This plugin has no adjustable settings.';
+
+  @override
+  String get pluginStateActive => 'Active';
+
+  @override
+  String get pluginStateDisabled => 'Off';
+
+  @override
+  String get pluginStateIncompatible => 'Incompatible with this build';
+
+  @override
+  String get pluginStateFailed => 'Failed to load';
 }
