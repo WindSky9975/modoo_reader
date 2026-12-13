@@ -194,6 +194,20 @@ class ModooLocalizationsZh extends ModooLocalizations {
   String get listenRate => '语速';
 
   @override
+  String get listenSleep => '定时关闭';
+
+  @override
+  String listenSleepMinutes(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get listenSleepArmed => '定时中';
+
+  @override
+  String get listenSleepOff => '关闭定时';
+
+  @override
   String get pageTurnNone => '无动画';
 
   @override

@@ -196,6 +196,20 @@ class ModooLocalizationsEn extends ModooLocalizations {
   String get listenRate => 'Rate';
 
   @override
+  String get listenSleep => 'Sleep timer';
+
+  @override
+  String listenSleepMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get listenSleepArmed => 'Timer on';
+
+  @override
+  String get listenSleepOff => 'Cancel timer';
+
+  @override
   String get pageTurnNone => 'None';
 
   @override

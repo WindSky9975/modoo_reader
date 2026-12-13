@@ -436,6 +436,30 @@ abstract class ModooLocalizations {
   /// **'语速'**
   String get listenRate;
 
+  /// Tooltip of the sleep timer button in the listen sheet.
+  ///
+  /// In zh, this message translates to:
+  /// **'定时关闭'**
+  String get listenSleep;
+
+  /// Sleep timer choice: stop reading aloud after this many minutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'{minutes} 分钟'**
+  String listenSleepMinutes(int minutes);
+
+  /// Shown next to the sleep timer icon while a timer is armed.
+  ///
+  /// In zh, this message translates to:
+  /// **'定时中'**
+  String get listenSleepArmed;
+
+  /// Sleep timer choice: cancel the armed timer.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭定时'**
+  String get listenSleepOff;
+
   /// Page turn mode: jump straight to the next page.
   ///
   /// In zh, this message translates to:

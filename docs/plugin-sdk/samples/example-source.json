@@ -1,9 +1,13 @@
 {
-  "id": "example.search",
-  "name": "示例书源（虚构站点）",
+  "id": "example.docs",
+  "name": "示例书源（占位，不可用）",
   "baseUrl": "https://example.com",
-  "searchUrl": "https://example.com/search?q={keyword}&page={page}",
-  "outlineSelector": "@css:#results .result a.title",
+  "searchUrl": "https://example.com/api/search?q={keyword}&page={page}",
+  "searchListSelector": "@json:data.items",
+  "searchTitleSelector": "@json:title",
+  "searchUrlSelector": "@json:url",
+  "outlineSelector": "@css:.chapter-list a",
   "chapterTextSelector": "@css:#content",
-  "enabled": false
+  "enabled": false,
+  "requiresJs": false
 }

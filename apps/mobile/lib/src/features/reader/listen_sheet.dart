@@ -142,6 +142,12 @@ class _ListenSheetState extends ConsumerState<_ListenSheet> {
                   onPressed: () => ref.read(ttsControllerProvider.notifier).stop(),
                   icon: const Icon(Icons.stop),
                 ),
+                const Spacer(),
+                _SleepMenu(
+                  sleepUntil: state.sleepUntil,
+                  onSelected: (Duration? after) =>
+                      ref.read(ttsControllerProvider.notifier).setSleepTimer(after),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -184,4 +190,49 @@ Future<void> startListening(
   return ref
       .read(ttsControllerProvider.notifier)
       .start(title: title, text: text, from: from, chapterIndex: chapterIndex);
+}
+
+/// Sleep timer picker. Shows the armed state on its face: a timer nobody can see
+/// is indistinguishable from a bug when playback suddenly stops.
+class _SleepMenu extends StatelessWidget {
+  const _SleepMenu({required this.sleepUntil, required this.onSelected});
+
+  final DateTime? sleepUntil;
+  final ValueChanged<Duration?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final ModooLocalizations strings = context.l10n;
+    final bool armed = sleepUntil != null;
+    return PopupMenuButton<Duration?>(
+      tooltip: strings.listenSleep,
+      initialValue: null,
+      onSelected: onSelected,
+      itemBuilder: (BuildContext context) => <PopupMenuEntry<Duration?>>[
+        PopupMenuItem<Duration?>(
+          value: const Duration(minutes: 15),
+          child: Text(strings.listenSleepMinutes(15)),
+        ),
+        PopupMenuItem<Duration?>(
+          value: const Duration(minutes: 30),
+          child: Text(strings.listenSleepMinutes(30)),
+        ),
+        PopupMenuItem<Duration?>(
+          value: const Duration(minutes: 60),
+          child: Text(strings.listenSleepMinutes(60)),
+        ),
+        if (armed) PopupMenuItem<Duration?>(value: null, child: Text(strings.listenSleepOff)),
+      ],
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(
+            armed ? Icons.bedtime : Icons.bedtime_outlined,
+            color: armed ? Theme.of(context).colorScheme.primary : null,
+          ),
+          if (armed) ...<Widget>[const SizedBox(width: 4), Text(strings.listenSleepArmed)],
+        ],
+      ),
+    );
+  }
 }

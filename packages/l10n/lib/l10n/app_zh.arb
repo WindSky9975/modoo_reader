@@ -255,6 +255,27 @@
   "@listenRate": {
     "description": "Label of the speech rate slider."
   },
+  "listenSleep": "定时关闭",
+  "@listenSleep": {
+    "description": "Tooltip of the sleep timer button in the listen sheet."
+  },
+  "listenSleepMinutes": "{minutes} 分钟",
+  "@listenSleepMinutes": {
+    "description": "Sleep timer choice: stop reading aloud after this many minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "listenSleepArmed": "定时中",
+  "@listenSleepArmed": {
+    "description": "Shown next to the sleep timer icon while a timer is armed."
+  },
+  "listenSleepOff": "关闭定时",
+  "@listenSleepOff": {
+    "description": "Sleep timer choice: cancel the armed timer."
+  },
   "pageTurnNone": "无动画",
   "@pageTurnNone": {
     "description": "Page turn mode: jump straight to the next page."

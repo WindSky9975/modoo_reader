@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:modoo_core/modoo_core.dart';
 import 'package:modoo_source_engine/modoo_source_engine.dart';
 import 'package:test/test.dart';
@@ -50,5 +53,32 @@ void main() {
       expect(rule.copyWith(enabled: false).enabled, isFalse);
       expect(rule.copyWith(enabled: false).id, rule.id);
     });
+
+    test('the documented sample stays parseable', () async {
+      // The SDK docs point readers at samples/example-source.json. If the rule
+      // schema moves, that file must move with it — a stale sample is worse
+      // than no sample, because it fails at import time in the user's app.
+      final File sample = _sampleFile();
+      final Object? decoded = jsonDecode(await sample.readAsString());
+      final SourceRule rule = SourceRule.fromJson(decoded! as Map<String, Object?>);
+
+      expect(rule.id, 'example.docs');
+      expect(rule.enabled, isFalse, reason: 'a sample must never be enabled by default');
+      expect(rule.hasJsonSearch, isTrue);
+    });
   });
+}
+
+/// Test working directories differ between `dart test packages/x` (repo root)
+/// and `cd packages/x && dart test` (package root), so try both shapes.
+File _sampleFile() {
+  for (final String candidate in <String>[
+    'docs/plugin-sdk/samples/example-source.json',
+    '../../docs/plugin-sdk/samples/example-source.json',
+    '../docs/plugin-sdk/samples/example-source.json',
+  ]) {
+    final File file = File(candidate);
+    if (file.existsSync()) return file;
+  }
+  throw StateError('example-source.json not found from ${Directory.current.path}');
 }

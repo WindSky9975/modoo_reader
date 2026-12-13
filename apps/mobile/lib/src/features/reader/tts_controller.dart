@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:modoo_reader_engine/modoo_reader_engine.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -26,6 +28,7 @@ final class TtsState {
     this.segmentEnd = 0,
     this.title = '',
     this.message,
+    this.sleepUntil,
   });
 
   final bool playing;
@@ -48,6 +51,12 @@ final class TtsState {
   /// Last failure, if any. Cleared when playback restarts.
   final String? message;
 
+  /// When a sleep timer will stop playback, if one is armed.
+  ///
+  /// Held in the state rather than only in a [Timer] so the sheet can show it
+  /// is armed; a timer the UI cannot see would be indistinguishable from none.
+  final DateTime? sleepUntil;
+
   TtsState copyWith({
     bool? playing,
     bool? paused,
@@ -58,6 +67,8 @@ final class TtsState {
     String? title,
     String? message,
     bool clearMessage = false,
+    DateTime? sleepUntil,
+    bool clearSleepUntil = false,
   }) {
     return TtsState(
       playing: playing ?? this.playing,
@@ -68,6 +79,7 @@ final class TtsState {
       segmentEnd: segmentEnd ?? this.segmentEnd,
       title: title ?? this.title,
       message: clearMessage ? null : (message ?? this.message),
+      sleepUntil: clearSleepUntil ? null : (sleepUntil ?? this.sleepUntil),
     );
   }
 }
@@ -82,6 +94,11 @@ class TtsController extends _$TtsController {
   String _text = '';
   int _index = 0;
   bool _configured = false;
+  Timer? _sleepTimer;
+
+  /// Sleep timers live in memory only: a timer that survives a process restart
+  /// would fire hours later, on a different page, with no way to explain why.
+  Timer? get sleepTimer => _sleepTimer;
 
   @override
   TtsState build() {
@@ -91,6 +108,7 @@ class TtsController extends _$TtsController {
     ref.onDispose(() {
       engine.onDone = null;
       engine.onError = null;
+      _clearSleepTimer();
       engine.stop();
     });
     return const TtsState();
@@ -145,7 +163,32 @@ class TtsController extends _$TtsController {
 
   Future<void> stop() async {
     await _stopEngine();
+    _clearSleepTimer();
     state = const TtsState();
+  }
+
+  /// Arms a sleep timer, or disarms it when [after] is null.
+  ///
+  /// Listening in bed is the main use of TTS on a phone; without this the screen
+  /// keeps talking after the reader falls asleep.
+  void setSleepTimer(Duration? after) {
+    _clearSleepTimer();
+    if (after == null) {
+      state = state.copyWith(clearSleepUntil: true);
+      return;
+    }
+    final DateTime until = DateTime.now().add(after);
+    _sleepTimer = Timer(after, () {
+      _sleepTimer = null;
+      _stopEngine();
+      state = const TtsState();
+    });
+    state = state.copyWith(sleepUntil: until);
+  }
+
+  void _clearSleepTimer() {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
   }
 
   /// Speaks the next chapter when the current one ends.

@@ -129,7 +129,7 @@
 | 标注 | 书签 | P0 | M2 | |
 | 标注 | 划线、段落批注、笔记列表、导出 MD | P1 | M5 | 「段评」的本地化实现。**已完成（段落粒度）**：段落划线 + 批注 + 笔记列表 + 导出 Markdown；**任意选区划线未做**（Flutter 的 `SelectableRegionState` 没有公开取选区的 API） |
 | 标注 | 书摘卡片分享图 | P2 | M6 | 对标番茄分享样式 |
-| 听书 | TTS 朗读、断句优化、语速/音色、定时关闭 | P1 | M4 | **已完成（前台）**：`ttsSegments` 按句末标点切分（闭合引号跟随、超长 80 字硬切），逐句朗读使暂停/停止即时生效并给出新偏移；`SpeechEngine` 抽象 + `SystemSpeechEngine`（`flutter_tts`）；面板有当前句、播放/暂停、停止、语速 0.5–2.0；一章读完自动续下一章。**未做**：音色选择、定时关闭 |
+| 听书 | TTS 朗读、断句优化、语速/音色、定时关闭 | P1 | M4 | **已完成（前台）**：`ttsSegments` 按句末标点切分（闭合引号跟随、超长 80 字硬切），逐句朗读使暂停/停止即时生效并给出新偏移；`SpeechEngine` 抽象 + `SystemSpeechEngine`（`flutter_tts`）；面板有当前句、播放/暂停、停止、语速 0.5–2.0；一章读完自动续下一章；定时关闭 15/30/60 分钟（仅本次会话，`TtsState.sleepUntil` 驱动「定时中」显示）。**未做**：音色选择 |
 | 听书 | 后台播放、锁屏控制、耳机线控 | P1 | M4 | **未做**：需要 `audio_service` 一类的常驻服务与通知，属独立一轮 |
 | 统计 | 阅读时长、字数、连续天数、目标 | P1 | M2 | 番茄式数据面板 |
 | 同步 | WebDAV 同步进度/书签/笔记/设置 | P1 | M5 | 冲突合并见 §3.8。**进度、书签、批注已可同步**：设置页填服务器/账号/密码 → 「立即同步」一轮跑四段（`ProgressSync` 按书名、`BookmarkSync` 按 `书名#章#偏移`、`AnnotationSync` 按 `书名#章#段落起点`，都是并集合并、无变化不写远端；`SettingsSync` 走共享的 `settings.json`，按 `_updatedAt` 判胜负、相同就不写），真机对着本机 WebDAV 服务验证过上传与拉取，设置拉到后无需重启即生效；**未做**：远端删除语义、密码进 keystore |
@@ -798,7 +798,10 @@ gantt
   响应开头；每一步复用 `RuleBookSource`，`SourceProbe` 带 4 条单测）
 - TTS：断句、语速、定时、后台播放、锁屏控制 —— 断句 + 语速 ✅；定时/后台/锁屏 ⬜（后台播放需要
   `audio_service` 一类依赖，动手前问用户）
-- 示例插件 3 个（hello、示例书源、示例 TTS）—— hello ✅；示例书源与示例 TTS ⬜
+- 示例插件 3 个（hello、示例书源、示例 TTS）—— hello ✅（最小模板 + 两个设置）、
+  示例书源 ✅（`docs/plugin-sdk/samples/example-source.json`，JSON 搜索三件套，`enabled: false`，
+  并有单测保证它始终能解析）、示例 TTS ✅（`plugins/example_tts`，`SilentTtsEngine` 演示
+  `TtsEngine` 契约与 `readSetting`）
 
 > ⚠️ 这 6 周横跨 2027 年春节（2/6），实际可用时间按 −1 周计。
 
