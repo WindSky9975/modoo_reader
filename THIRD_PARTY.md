@@ -34,6 +34,13 @@
 | `enough_convert` | 1.7.1 | **MPL-2.0** | 纯 Dart 的 GBK 解码（ADR-0011）；不修改其源码 |
 | `file_picker` | 11.0.3 | MIT | 系统文件选择器（导入 TXT） |
 | `flutter_tts` | 4.2.5 | MIT | 听书：调用系统 TTS 引擎（不打包语音模型） |
+| `audio_service` | 0.18.19 | MIT | 听书的后台播放与通知/锁屏控制（前台服务，不含音频解码） |
+| `audio_session` | 0.2.4 | MIT | `audio_service` 的传递依赖：音频焦点与中断处理 |
+| `rxdart` | 0.28.0 | Apache-2.0 | `audio_service` 的传递依赖（需在 `NOTICE` 保留归属） |
+| `flutter_cache_manager` | 3.6.0 | MIT | `audio_service` 的传递依赖（封面缓存；本项目不设 `artUri`） |
+| `sqflite` / `sqflite_common` | 2.4.7 / 2.5.18 | BSD-2-Clause | `flutter_cache_manager` 的传递依赖 |
+| `http` | 1.7.0 | BSD-3-Clause | `flutter_cache_manager` 的传递依赖 |
+| `synchronized` | 3.6.1+3 | MIT | `sqflite` 的传递依赖 |
 | `flutter_plugin_android_lifecycle` | 2.0.35 | BSD-3-Clause | `file_picker` 的 Android 传递依赖 |
 | `archive` | 4.5.2 | MIT | EPUB 的 zip 解包（`plugins/format_epub`） |
 | `html` | 0.15.7 | BSD-3-Clause | XHTML 解析（`plugins/format_epub`） |

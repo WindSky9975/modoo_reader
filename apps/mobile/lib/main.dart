@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:modoo_core/modoo_core.dart';
@@ -10,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'src/app/app.dart';
 import 'src/features/plugins/plugin_settings_store.dart';
+import 'src/features/reader/tts_audio_handler.dart';
 import 'src/plugins/registry.g.dart';
 import 'src/providers/app_providers.dart';
 
@@ -42,17 +44,34 @@ Future<void> main() async {
   );
   await registry.initialize();
 
-  runApp(
-    ProviderScope(
-      overrides: [
-        appDatabaseProvider.overrideWithValue(database),
-        databaseFileProvider.overrideWithValue(databaseFile),
-        pluginRegistryProvider.overrideWithValue(registry),
-        libraryDirectoryProvider.overrideWithValue(libraryDir),
-        initialReaderSettingsProvider.overrideWithValue(settings),
-        settingsRepositoryProvider.overrideWithValue(settingsRepository),
-      ],
-      child: const ModooApp(),
+  // The audio handler needs a container of its own: it outlives the widget tree
+  // (it is what the notification talks to), so it cannot read the ProviderScope
+  // that `runApp` builds later.
+  final container = ProviderContainer(
+    overrides: [
+      appDatabaseProvider.overrideWithValue(database),
+      databaseFileProvider.overrideWithValue(databaseFile),
+      pluginRegistryProvider.overrideWithValue(registry),
+      libraryDirectoryProvider.overrideWithValue(libraryDir),
+      initialReaderSettingsProvider.overrideWithValue(settings),
+      settingsRepositoryProvider.overrideWithValue(settingsRepository),
+    ],
+  );
+
+  // Starting the service before `runApp` means the foreground notification can
+  // appear even when the activity is not yet resumed, which is what Android 14
+  // requires for a mediaPlayback service.
+  await AudioService.init(
+    builder: () => TtsAudioHandler(container),
+    config: const AudioServiceConfig(
+      androidNotificationChannelId: 'com.modooreader.tts',
+      // Shown in Android's notification settings, which are not localized by
+      // Flutter — the app ships Chinese first, so this string is Chinese too.
+      androidNotificationChannelName: '听书',
+      androidNotificationOngoing: false,
+      androidStopForegroundOnPause: true,
     ),
   );
+
+  runApp(UncontrolledProviderScope(container: container, child: const ModooApp()));
 }
