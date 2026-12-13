@@ -26,7 +26,7 @@ Future<void> main(List<String> argv) async {
   Directory(p.join(dir.path, 'test')).createSync(recursive: true);
 
   final className = '${_pascalCase(name)}Plugin';
-  final pluginId = 'modoo.plugin.${name.replaceAll('_', '.')}';
+  final pluginId = 'modoo.${name.replaceAll('_', '.')}';
 
   File(p.join(dir.path, 'pubspec.yaml')).writeAsStringSync('''
 name: $packageName
@@ -36,6 +36,9 @@ publish_to: none
 
 environment:
   sdk: ^3.9.0
+
+# Required: the root pubspec owns the resolution (Dart pub workspace).
+resolution: workspace
 
 dependencies:
   modoo_plugin_api:
@@ -102,9 +105,9 @@ void main() {
     ..writeln()
     ..writeln('Next steps:')
     ..writeln('  1. implement the capability in plugins/$name/lib/src/$name.dart')
-    ..writeln('  2. add plugins/$name to the `workspace:` list in the root pubspec.yaml')
-    ..writeln('  3. flutter pub get && melos run gen:registry')
-    ..writeln('  4. add zh/en names to packages/l10n/lib/l10n/*.arb (plugin_${name}_name)');
+    ..writeln('  2. flutter pub get   (plugins/* is already in the workspace glob)')
+    ..writeln('  3. dart run tool/tasks.dart gen   (regenerates the plugin registry)')
+    ..writeln('  4. dart run tool/tasks.dart check');
 }
 
 String? _argument(List<String> argv, String flag) {
