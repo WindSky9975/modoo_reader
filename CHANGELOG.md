@@ -25,6 +25,11 @@
 - **JSON 搜索（M4）**：规则可声明 `searchListSelector` / `searchTitleSelector` / `searchUrlSelector`
   三个 `@json:` 字段，直接读返回 JSON 的搜索接口；三者必须同时给出，相对链接按搜索 URL 解析。
   之前 `@json:` 在引擎里无处可用，文档却写着「用于搜索页」——现在两者一致了。
+- **示例 TTS 插件（M4）**：`plugins/example_tts` 是一个可读的 `TtsEngine` 实现——不发声，
+  只记录"本该读什么"，并按 `started` → `completed` 推进；带一个 `settleMs` 设置演示
+  `readSetting` 与 `bind<TtsEngine>`。插件作者可直接拿它当脚手架改造。
+- **插件脚手架修正**：`tool/new_plugin.dart` 生成的包现在自带 `resolution: workspace`、
+  插件 id 符合 `modoo.<能力>.<名字>`（如 `modoo.format.fb2`），后续步骤不再提已弃用的 melos。
 
 ### Changed
 

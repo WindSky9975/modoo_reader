@@ -137,9 +137,9 @@
 | 书源 | 规则导入（JSON/URL）、校验、启用/禁用 | P1 | M4 | **已完成**：设置页「书源」FAB 二选一（粘贴 JSON / 从 URL 拉取），按 `id` 去重追加；规则存 `app_settings['source_rules']` 原始 JSON（data 包不依赖引擎模型），开关只翻原始 JSON 的 `enabled` 字段，未知字段得以保留；停用的源不显示试抓入口；URL 只允许 http(s)（`parseRuleUrl`，防 `file:`/`javascript:`） |
 | 书源 | 搜索、详情、目录、正文抓取 | P1 | M4 | **已完成**：`RuleBookSource`（`@css:`/`@regex:`/`@json:` + URL 模板 + 私有网段拒绝 + 8MB 上限），17 个单测；app 内「试抓」已在本机占位站端到端验证（debug 版才允许 loopback，见 `allowPrivateHosts`） |
 | 书源 | JS 脚本规则、QuickJS 沙箱 | P1 | M4 | `@js:` 目前被引擎明确拒绝（`SourceException`），不会静默返回空结果 |
-| 书源 | 规则调试面板（请求/选择器/输出逐步查看） | P2 | M6 | 决定生态质量，但依赖书源引擎先稳定 |
-| 插件 | 插件注册表、能力发现、设置项自动渲染 | P1 | M4 | |
-| 插件 | 插件 SDK 文档 + 3 个示例插件 | P1 | M4 | **已完成**：`docs/plugin-sdk/README.md`（契约、发现规则、两个内容开关、书源 DSL 与两道安全闸、红线清单）；示例 = `plugins/example_hello`（最小模板）+ 四个格式插件的真实实现 |
+| 书源 | 规则调试面板（请求/选择器/输出逐步查看） | P2 | M4 | **已完成（提前到 M4）**：`SourceProbe` 复用 `RuleBookSource`，逐跳记录 URL、字符数、耗时与前 240 字；面板可搜书→目录→正文三跳串联，失败显示原始异常；`SourceProbe` 4 条单测 |
+| 插件 | 插件注册表、能力发现、设置项自动渲染 | P1 | M4 | **已完成**：`plugin_api` 1.0 冻结（ADR-0012），`resolvePluginSettings` 合并默认值并丢弃未知键/越界值；host 按插件作用域注入 `readSetting`；插件页按 `PluginSetting` 子类型渲染开关/滑杆/分段/文本框，读写走 `app_settings['plugin_settings']` |
+| 插件 | 插件 SDK 文档 + 3 个示例插件 | P1 | M4 | **已完成**：`docs/plugin-sdk/README.md`（契约、发现规则、两个内容开关、书源 DSL 与两道安全闸、调试一条规则、红线清单）；示例 = `plugins/example_hello`（最小模板）+ `plugins/example_tts`（`TtsEngine` 实现与设置读取）+ 四个格式插件的真实实现 |
 | 设置 | 全局默认（翻页方式、字号、主题） | P0 | M1 | |
 | 设置 | 数据备份/恢复（导出 DB + 配置文件） | P1 | M3 | **已完成**：导出目录含整库 SQLite + `manifest.json`（先 checkpoint，否则漏 WAL）；恢复校验 SQLite 头、旧库留 `.before-restore` 副本、删 `-wal`/`-shm` 后提示重启 |
 | 无障碍 | 系统字体缩放、TalkBack 语义标签、对比度 | P1 | M3 | **已完成**：阅读页整页一个语义节点（标签+手势提示+上/下一页动作）、书架封面为按钮并带选中态、装饰字母排除语义、溢出菜单 tooltip 纠正；`contrastRatio` + 四套主题 AA 断言；2 倍字体缩放测试 |
