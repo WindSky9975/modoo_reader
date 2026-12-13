@@ -538,6 +538,28 @@ class ModooLocalizationsEn extends ModooLocalizations {
   String get sourcesDisabled => 'disabled';
 
   @override
+  String get sourcesDebug => 'Source debug';
+
+  @override
+  String get sourcesDebugRequest => 'Request';
+
+  @override
+  String get sourcesDebugBody => 'Response preview';
+
+  @override
+  String get sourcesDebugChapters => 'Chapters';
+
+  @override
+  String sourcesDebugSize(Object count) {
+    return '$count characters';
+  }
+
+  @override
+  String sourcesDebugTime(Object ms) {
+    return '$ms ms';
+  }
+
+  @override
   String get pluginsSection => 'Plugins';
 
   @override

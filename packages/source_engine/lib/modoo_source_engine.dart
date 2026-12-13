@@ -8,4 +8,5 @@ library;
 export 'src/book_source.dart';
 export 'src/rule_book_source.dart';
 export 'src/selector_expression.dart';
+export 'src/source_probe.dart';
 export 'src/source_rule.dart';

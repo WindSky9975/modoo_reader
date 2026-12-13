@@ -526,6 +526,28 @@ class ModooLocalizationsZh extends ModooLocalizations {
   String get sourcesDisabled => '已停用';
 
   @override
+  String get sourcesDebug => '书源调试';
+
+  @override
+  String get sourcesDebugRequest => '请求';
+
+  @override
+  String get sourcesDebugBody => '响应预览';
+
+  @override
+  String get sourcesDebugChapters => '章节';
+
+  @override
+  String sourcesDebugSize(Object count) {
+    return '$count 字符';
+  }
+
+  @override
+  String sourcesDebugTime(Object ms) {
+    return '$ms 毫秒';
+  }
+
+  @override
   String get pluginsSection => '插件';
 
   @override

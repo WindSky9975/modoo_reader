@@ -8,6 +8,7 @@ import 'package:modoo_source_engine/modoo_source_engine.dart';
 import 'package:modoo_ui/modoo_ui.dart';
 
 import '../../providers/app_providers.dart';
+import 'source_debug_page.dart';
 import 'source_fetcher.dart';
 
 /// Manage the book-source rules the user imported.
@@ -67,6 +68,15 @@ class SourceRulesPage extends ConsumerWidget {
                       tooltip: context.l10n.sourcesTest,
                       icon: const Icon(Icons.play_circle_outline),
                       onPressed: rule.enabled ? () => _test(context, rule) : null,
+                    ),
+                    IconButton(
+                      tooltip: context.l10n.sourcesDebug,
+                      icon: const Icon(Icons.bug_report_outlined),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (BuildContext context) => SourceDebugPage(rule: rule),
+                        ),
+                      ),
                     ),
                     IconButton(
                       tooltip: context.l10n.sourceDelete,

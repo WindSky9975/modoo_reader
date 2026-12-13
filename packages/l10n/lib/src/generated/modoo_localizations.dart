@@ -1018,6 +1018,42 @@ abstract class ModooLocalizations {
   /// **'已停用'**
   String get sourcesDisabled;
 
+  /// No description provided for @sourcesDebug.
+  ///
+  /// In zh, this message translates to:
+  /// **'书源调试'**
+  String get sourcesDebug;
+
+  /// No description provided for @sourcesDebugRequest.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求'**
+  String get sourcesDebugRequest;
+
+  /// No description provided for @sourcesDebugBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'响应预览'**
+  String get sourcesDebugBody;
+
+  /// No description provided for @sourcesDebugChapters.
+  ///
+  /// In zh, this message translates to:
+  /// **'章节'**
+  String get sourcesDebugChapters;
+
+  /// No description provided for @sourcesDebugSize.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 字符'**
+  String sourcesDebugSize(Object count);
+
+  /// No description provided for @sourcesDebugTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'{ms} 毫秒'**
+  String sourcesDebugTime(Object ms);
+
   /// No description provided for @pluginsSection.
   ///
   /// In zh, this message translates to:
