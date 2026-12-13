@@ -670,6 +670,12 @@ abstract class ModooLocalizations {
   /// **'重试'**
   String get retry;
 
+  /// Shown when a chapter's text is empty, e.g. a cover or an image-only page.
+  ///
+  /// In zh, this message translates to:
+  /// **'这一章没有文字，可能只有图片。'**
+  String get readerEmptyChapter;
+
   /// Title of the paragraph notes list.
   ///
   /// In zh, this message translates to:

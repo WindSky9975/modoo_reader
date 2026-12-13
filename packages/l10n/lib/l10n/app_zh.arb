@@ -434,6 +434,10 @@
   "@retry": {
     "description": "Generic retry button."
   },
+  "readerEmptyChapter": "这一章没有文字，可能只有图片。",
+  "@readerEmptyChapter": {
+    "description": "Shown when a chapter's text is empty, e.g. a cover or an image-only page."
+  },
   "annotationsTitle": "批注",
   "@annotationsTitle": {
     "description": "Title of the paragraph notes list."

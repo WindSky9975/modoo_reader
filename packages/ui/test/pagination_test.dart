@@ -19,9 +19,21 @@ void main() {
 
   const LayoutSpec spec = LayoutSpec(horizontalPadding: 24, verticalPadding: 20);
 
-  test('returns no pages for empty text', () async {
+  test('an empty chapter still gets one empty page', () async {
+    // Covers, image-only pages and broken spine entries have no text. Without
+    // a page the reader has nothing to draw and shows its loading state
+    // forever, so an empty chapter is one empty page, not zero pages.
     final List<PageSpan> pages = await engine.paginate(
       PaginationRequest(chapterIndex: 0, text: '', spec: spec, pageWidth: 320, pageHeight: 480),
+    );
+    expect(pages, hasLength(1));
+    expect(pages.single.startOffset, 0);
+    expect(pages.single.endOffset, 0);
+  });
+
+  test('a page with no room to draw still gets no pages', () async {
+    final List<PageSpan> pages = await engine.paginate(
+      PaginationRequest(chapterIndex: 0, text: '故事继续。', spec: spec, pageWidth: 0, pageHeight: 0),
     );
     expect(pages, isEmpty);
   });

@@ -74,8 +74,14 @@ final class TextPainterLayoutEngine implements TextLayoutEngine {
   @override
   Future<List<PageSpan>> paginate(PaginationRequest request) async {
     final String text = request.text;
-    if (text.isEmpty || request.pageWidth <= 0 || request.pageHeight <= 0) {
+    if (request.pageWidth <= 0 || request.pageHeight <= 0) {
       return const <PageSpan>[];
+    }
+    // A chapter can have no text at all: covers, image-only pages and broken
+    // spine entries. It still needs one page, otherwise the reader has nothing
+    // to show and reports "no pages" forever.
+    if (text.isEmpty) {
+      return const <PageSpan>[PageSpan(startOffset: 0, endOffset: 0)];
     }
 
     final LayoutSpec spec = request.spec;

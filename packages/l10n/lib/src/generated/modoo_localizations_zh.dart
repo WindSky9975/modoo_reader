@@ -320,6 +320,9 @@ class ModooLocalizationsZh extends ModooLocalizations {
   String get retry => '重试';
 
   @override
+  String get readerEmptyChapter => '这一章没有文字，可能只有图片。';
+
+  @override
   String get annotationsTitle => '批注';
 
   @override

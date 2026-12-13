@@ -141,6 +141,7 @@
   "themeNight": "Night",
   "themeAmoled": "Black",
   "retry": "Retry",
+  "readerEmptyChapter": "This chapter has no text, it may only contain images.",
   "annotationsTitle": "Notes",
   "exportNotes": "Export Markdown",
   "notesExported": "Saved to {path}",

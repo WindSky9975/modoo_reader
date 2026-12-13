@@ -329,6 +329,9 @@ class ModooLocalizationsEn extends ModooLocalizations {
   String get retry => 'Retry';
 
   @override
+  String get readerEmptyChapter => 'This chapter has no text, it may only contain images.';
+
+  @override
   String get annotationsTitle => 'Notes';
 
   @override

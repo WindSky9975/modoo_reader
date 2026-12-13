@@ -199,7 +199,16 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
                 ? -1
                 : chapter.startOffset + _pages[_pageIndex.clamp(0, _pages.length - 1)].startOffset);
       final List<PageSpan> pages = await _layout(chapter, chapterText, spec, width, height);
-      if (!mounted || token != _paginateToken) return;
+      if (!mounted || token != _paginateToken) {
+        // Superseded: a jump or a font change started a newer run. Clearing the
+        // flag matters — the newer run resets the cache key, so the next build
+        // has to be allowed to schedule pagination, and while the flag stays set
+        // the reader shows its loading state with nothing in flight.
+        if (mounted && _pages.isEmpty && _paginating) {
+          setState(() => _paginating = false);
+        }
+        return;
+      }
       final int target = anchor >= 0 ? pageIndexForOffset(pages, anchor - chapter.startOffset) : 0;
       setState(() {
         _pages = pages;
@@ -341,6 +350,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
       _pages = const <PageSpan>[];
       _pageIndex = 0;
       _cacheKey = '';
+      _paginating = false;
       _paginateToken++;
     });
   }
@@ -355,6 +365,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
       _pages = const <PageSpan>[];
       _pageIndex = 0;
       _cacheKey = '';
+      _paginating = false;
       _paginateToken++;
     });
     _saveProgress();
@@ -1542,6 +1553,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
             );
           }
           return const Center(child: CircularProgressIndicator());
+        }
+        if (_pages.isEmpty && !_paginating) {
+          // Nothing to draw and nothing in flight: the chapter has no text.
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(context.l10n.readerEmptyChapter, textAlign: TextAlign.center),
+            ),
+          );
         }
         final Axis axis = _axisFor(settings.pageTurnId);
         final bool cover = settings.pageTurnId == 'cover';
