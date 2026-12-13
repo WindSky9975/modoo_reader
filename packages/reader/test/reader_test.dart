@@ -259,4 +259,28 @@ void main() {
       expect(ttsSegmentIndexFor(const <TtsSegment>[], 3), 0);
     });
   });
+
+  group('bookProgress', () {
+    test('an empty book has no progress', () {
+      expect(bookProgress(absoluteOffset: 0, bookLength: 0), 0);
+      expect(bookProgress(absoluteOffset: 10, bookLength: 0), 0);
+    });
+
+    test('the first character is zero and the last is one', () {
+      expect(bookProgress(absoluteOffset: 0, bookLength: 200), 0);
+      expect(bookProgress(absoluteOffset: 1, bookLength: 200), 0.005);
+      expect(bookProgress(absoluteOffset: 200, bookLength: 200), 1);
+    });
+
+    test('the end of a short last chapter still reads 100%', () {
+      // The bug this replaces: a one page chapter divided by its page count,
+      // so the last chapter of a two chapter book stopped at 50%.
+      expect(bookProgress(absoluteOffset: 40, bookLength: 40), 1);
+    });
+
+    test('offsets outside the book are clamped', () {
+      expect(bookProgress(absoluteOffset: -5, bookLength: 100), 0);
+      expect(bookProgress(absoluteOffset: 500, bookLength: 100), 1);
+    });
+  });
 }

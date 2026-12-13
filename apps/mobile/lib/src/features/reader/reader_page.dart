@@ -1422,11 +1422,33 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
   }
 
   /// Progress through the whole book, in `0..1`.
+  ///
+  /// Uses the end of the visible page, not `pageIndex / pageCount`: page counts
+  /// hide the end of the book (the last chapter of a two chapter book used to
+  /// stop at 50%), and a chapter laid out as a single page divided by one.
   double _readingProgress() {
-    if (_chapters.isEmpty) return 0;
-    final double withinChapter = _pages.isEmpty ? 0 : _pageIndex / _pages.length;
-    final double value = (_chapterIndex + withinChapter) / _chapters.length;
-    return value.clamp(0, 1);
+    if (_chapters.isEmpty) {
+      return 0;
+    }
+    final int bookLength = _fullText.isNotEmpty ? _fullText.length : _chapters.last.endOffset;
+    if (bookLength <= 0) {
+      return 0;
+    }
+    final int index = _chapterIndex.clamp(0, _chapters.length - 1);
+    final Chapter chapter = _chapters[index];
+    final bool lastChapter = index == _chapters.length - 1;
+    final bool lastPage = _pages.isEmpty || _pageIndex >= _pages.length - 1;
+    if (lastChapter && lastPage) {
+      // The book ends inside this page; report it as read.
+      return 1;
+    }
+    final int within = _pages.isEmpty
+        ? 0
+        : _pages[_pageIndex.clamp(0, _pages.length - 1)].endOffset;
+    return bookProgress(
+      absoluteOffset: chapter.startOffset + within.clamp(0, chapter.length),
+      bookLength: bookLength,
+    );
   }
 
   void _toggleChrome() => setState(() => _chromeVisible = !_chromeVisible);
