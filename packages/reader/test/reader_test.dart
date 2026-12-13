@@ -272,6 +272,14 @@ void main() {
       expect(bookProgress(absoluteOffset: 200, bookLength: 200), 1);
     });
 
+    test('reading further moves the bar by that page share', () {
+      // Page starts of a four page book: 0%, 25%, 50%, 100%.
+      expect(bookProgress(absoluteOffset: 0, bookLength: 100), 0);
+      expect(bookProgress(absoluteOffset: 25, bookLength: 100), 0.25);
+      expect(bookProgress(absoluteOffset: 50, bookLength: 100), 0.5);
+      expect(bookProgress(absoluteOffset: 100, bookLength: 100), 1);
+    });
+
     test('the end of a short last chapter still reads 100%', () {
       // The bug this replaces: a one page chapter divided by its page count,
       // so the last chapter of a two chapter book stopped at 50%.

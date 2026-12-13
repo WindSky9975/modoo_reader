@@ -1423,9 +1423,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
 
   /// Progress through the whole book, in `0..1`.
   ///
-  /// Uses the end of the visible page, not `pageIndex / pageCount`: page counts
-  /// hide the end of the book (the last chapter of a two chapter book used to
-  /// stop at 50%), and a chapter laid out as a single page divided by one.
+  /// Reports where the reader has *reached*, not how much of the page is
+  /// behind them: the first page of the book is 0%, every page turn moves the
+  /// bar by that page's share of the text, and the last page is pinned to 100%.
+  ///
+  /// Not `pageIndex / pageCount`: page counts hide the end of the book (the last
+  /// chapter of a two chapter book used to stop at 50%), and a chapter laid out
+  /// as a single page divided by one.
   double _readingProgress() {
     if (_chapters.isEmpty) {
       return 0;
@@ -1437,14 +1441,17 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     final int index = _chapterIndex.clamp(0, _chapters.length - 1);
     final Chapter chapter = _chapters[index];
     final bool lastChapter = index == _chapters.length - 1;
-    final bool lastPage = _pages.isEmpty || _pageIndex >= _pages.length - 1;
+    // While a chapter is being laid out there is no page to point at, so the
+    // chapter start is the honest answer — and it must not read 100%.
+    if (_pages.isEmpty) {
+      return bookProgress(absoluteOffset: chapter.startOffset, bookLength: bookLength);
+    }
+    final bool lastPage = _pageIndex >= _pages.length - 1;
     if (lastChapter && lastPage) {
-      // The book ends inside this page; report it as read.
+      // The book ends inside this page; report it as finished.
       return 1;
     }
-    final int within = _pages.isEmpty
-        ? 0
-        : _pages[_pageIndex.clamp(0, _pages.length - 1)].endOffset;
+    final int within = _pages[_pageIndex.clamp(0, _pages.length - 1)].startOffset;
     return bookProgress(
       absoluteOffset: chapter.startOffset + within.clamp(0, chapter.length),
       bookLength: bookLength,
