@@ -299,6 +299,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     double width,
     double height, {
     required double firstPageInset,
+    bool writeCache = true,
   }) async {
     final int cacheHash = pageCacheHash(
       spec,
@@ -333,24 +334,26 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
             firstPageInset: firstPageInset,
           ),
         );
-    unawaited(
-      cache
-          .write(
-            CachedPageLayout(
-              bookId: widget.bookId,
-              chapterIndex: chapter.index,
-              layoutHash: cacheHash,
-              pages: pages
-                  .map(
-                    (PageSpan span) =>
-                        PageExtent(startOffset: span.startOffset, endOffset: span.endOffset),
-                  )
-                  .toList(growable: false),
-              computedAt: DateTime.now().toUtc(),
-            ),
-          )
-          .catchError((Object _) {}),
-    );
+    if (writeCache) {
+      unawaited(
+        cache
+            .write(
+              CachedPageLayout(
+                bookId: widget.bookId,
+                chapterIndex: chapter.index,
+                layoutHash: cacheHash,
+                pages: pages
+                    .map(
+                      (PageSpan span) =>
+                          PageExtent(startOffset: span.startOffset, endOffset: span.endOffset),
+                    )
+                    .toList(growable: false),
+                computedAt: DateTime.now().toUtc(),
+              ),
+            )
+            .catchError((Object _) {}),
+      );
+    }
     return pages;
   }
 
@@ -521,7 +524,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     if (_scrubBusy) return;
     final Chapter? chapter = _scrubTarget;
     if (chapter == null) return;
-    final int within = _scrubTargetWithin;
     final int epoch = _scrubEpoch;
     _scrubBusy = true;
     bool applied = false;
@@ -532,10 +534,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
           epoch == _scrubEpoch &&
           result != null &&
           current != null &&
-          current.index == chapter.index &&
-          _scrubTargetWithin == within) {
+          current.index == chapter.index) {
         final List<PageSpan> pages = result.pages;
-        final int page = pageIndexForOffset(pages, within);
+        final int page = pageIndexForOffset(pages, _scrubTargetWithin);
         setState(() {
           _paginateToken++;
           _paginating = false;
@@ -558,7 +559,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     }
     if (!mounted) return;
     final Chapter? pending = _scrubTarget;
-    if (pending != null && (pending.index != chapter.index || _scrubTargetWithin != within)) {
+    if (pending != null && pending.index != chapter.index) {
       unawaited(_pumpScrubPreview());
     } else if (_scrubEnding) {
       _scrubTarget = null;
@@ -589,6 +590,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
         _lastContentWidth,
         _lastContentHeight,
         firstPageInset: firstPageInset,
+        writeCache: false,
       );
       return (pages: pages, cacheHash: cacheHash);
     } on Object catch (error) {
@@ -669,6 +671,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     final PageLayoutRepository cache = ref.read(pageLayoutRepositoryProvider);
     final TextLayoutEngine engine = ref.read(textLayoutEngineProvider);
     for (final Chapter chapter in chapters) {
+      if (!mounted || token != _pageCountToken) return;
+      while (mounted && token == _pageCountToken && _dragProgress != null && !_scrubEnding) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
       if (!mounted || token != _pageCountToken) return;
       final int start = chapter.startOffset.clamp(0, _fullText.length);
       final int end = chapter.endOffset.clamp(start, _fullText.length);
