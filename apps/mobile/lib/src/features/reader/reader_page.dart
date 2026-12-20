@@ -42,7 +42,7 @@ class ReaderPage extends ConsumerStatefulWidget {
 }
 
 class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStateMixin {
-  static const double _verticalPadding = 20;
+  static const double _verticalPadding = 4;
 
   /// Hair of tracking keeps CJK punctuation from touching the next glyph.
   static const double _letterSpacing = 0.2;
@@ -93,12 +93,27 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
   double? _pinchStartSpan;
   double? _pinchStartFontSize;
 
+  /// Progress slider position while the reader is dragging it.
+  double? _dragProgress;
+  String? _dragPageLabel;
+  Timer? _seekTimer;
+  int _seekToken = 0;
+
   /// Time spent in this book, flushed to a reading session on [dispose].
   late final ReadingSessionRecorder _session;
 
   /// Captured in `initState`; `ref` cannot be used from `dispose`.
   late final ProgressRepository _progressRepository;
   late final String _deviceId;
+
+  /// Vertical insets shared by measuring and drawing a page.
+  ///
+  /// The bottom inset used to add another 8px on top of the system bar and
+  /// keep a full `_verticalPadding`; that left more blank space under the last
+  /// line than readers expected, so the page uses almost the whole screen.
+  static double _topPaddingFor(EdgeInsets insets) => math.max(_verticalPadding, insets.top + 4);
+
+  static double _bottomPaddingFor(EdgeInsets insets) => math.max(0, insets.bottom - 24);
 
   /// Turns `pageTurnId` into the axis a page swipe moves along.
   static Axis _axisFor(String pageTurnId) {
@@ -125,6 +140,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
   @override
   void dispose() {
     _prefetchTimer?.cancel();
+    _seekTimer?.cancel();
     _saveProgress();
     unawaited(_session.flush(DateTime.now()));
     _coverSnap?.dispose();
@@ -413,6 +429,146 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
       _chromeVisible = false;
     });
     _saveProgress();
+  }
+
+  int _bookLength() {
+    if (_fullText.isNotEmpty) return _fullText.length;
+    return _chapters.isEmpty ? 0 : _chapters.last.endOffset;
+  }
+
+  Chapter? _chapterForOffset(int offset) {
+    if (_chapters.isEmpty) return null;
+    int lo = 0;
+    int hi = _chapters.length - 1;
+    while (lo < hi) {
+      final int mid = (lo + hi + 1) ~/ 2;
+      if (_chapters[mid].startOffset <= offset) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return _chapters[lo];
+  }
+
+  void _onScrubStart(double value) {
+    _seekTimer?.cancel();
+  }
+
+  /// Moves the page while the slider thumb is still under the finger.
+  void _onScrubChanged(double value) {
+    if (_chapters.isEmpty) return;
+    final int bookLength = _bookLength();
+    if (bookLength <= 0) return;
+    final double clamped = value.clamp(0.0, 1.0);
+    final int absolute = (clamped * bookLength).round().clamp(0, bookLength);
+    final Chapter? chapter = _chapterForOffset(absolute);
+    if (chapter == null) return;
+    final int within = (absolute - chapter.startOffset).clamp(0, chapter.length);
+    setState(() => _dragProgress = clamped);
+
+    if (chapter.index == _chapterIndex && _pages.isNotEmpty) {
+      _seekTimer?.cancel();
+      _seekToken++;
+      final int page = pageIndexForOffset(_pages, within);
+      setState(() {
+        _pageIndex = page;
+        _dragPageLabel = '${page + 1}/${_pages.length}';
+      });
+      _pageController.jumpToPage(page);
+      _saveProgress();
+      return;
+    }
+
+    _seekTimer?.cancel();
+    final int token = ++_seekToken;
+    _seekTimer = Timer(const Duration(milliseconds: 50), () {
+      if (!mounted || token != _seekToken) return;
+      unawaited(_previewChapterPage(chapter, within, token));
+    });
+  }
+
+  Future<void> _previewChapterPage(Chapter chapter, int within, int token) async {
+    if (!mounted || token != _seekToken) return;
+    final LayoutSpec? spec = _lastSpec;
+    if (spec == null || _lastContentWidth <= 0 || _lastContentHeight <= 0) return;
+    final int start = chapter.startOffset.clamp(0, _fullText.length);
+    final int end = chapter.endOffset.clamp(start, _fullText.length);
+    final String chapterText = _fullText.substring(start, end);
+    final double firstPageInset = readerHeadingHeight(chapter.title, spec, _lastContentWidth);
+    final int cacheHash = pageCacheHash(
+      spec,
+      pageWidth: _lastContentWidth,
+      pageHeight: _lastContentHeight,
+      firstPageInset: firstPageInset,
+    );
+    final List<PageSpan> pages;
+    try {
+      pages = await _layout(
+        chapter,
+        chapterText,
+        spec,
+        _lastContentWidth,
+        _lastContentHeight,
+        firstPageInset: firstPageInset,
+      );
+    } on Object catch (error) {
+      ref.read(loggerProvider).debug('scrub preview failed for chapter ${chapter.index}: $error');
+      return;
+    }
+    if (!mounted || token != _seekToken) return;
+    final int page = pageIndexForOffset(pages, within);
+    setState(() {
+      _paginateToken++;
+      _paginating = false;
+      _chapterIndex = chapter.index;
+      _restoredOffset = -1;
+      _pages = pages;
+      _pageIndex = page;
+      _layoutHash = cacheHash;
+      _contentSize = Size(_lastContentWidth, _lastContentHeight);
+      _cacheKey = '${chapter.index}|$cacheHash';
+      _chapterTurn = null;
+      _chapterTurning = false;
+      _dragPageLabel = '${page + 1}/${pages.length}';
+    });
+    _replacePageController(page);
+    _saveProgress();
+  }
+
+  void _onScrubEnd(double value) {
+    _seekTimer?.cancel();
+    if (_chapters.isEmpty) return;
+    final int bookLength = _bookLength();
+    if (bookLength <= 0) return;
+    final double clamped = value.clamp(0.0, 1.0);
+    final int absolute = (clamped * bookLength).round().clamp(0, bookLength);
+    final Chapter? chapter = _chapterForOffset(absolute);
+    if (chapter == null) return;
+    final int within = (absolute - chapter.startOffset).clamp(0, chapter.length);
+    if (chapter.index == _chapterIndex && _pages.isNotEmpty) {
+      _seekToken++;
+      final int page = pageIndexForOffset(_pages, within);
+      setState(() {
+        _pageIndex = page;
+        _dragProgress = null;
+        _dragPageLabel = null;
+      });
+      _pageController.jumpToPage(page);
+      _saveProgress();
+      return;
+    }
+    final int token = ++_seekToken;
+    unawaited(_finishScrub(chapter, within, token));
+  }
+
+  Future<void> _finishScrub(Chapter chapter, int within, int token) async {
+    await _previewChapterPage(chapter, within, token);
+    if (!mounted || token != _seekToken) return;
+    setState(() {
+      _dragProgress = null;
+      _dragPageLabel = null;
+    });
   }
 
   /// Everything the speech controller needs for the chapter on screen.
@@ -1044,9 +1200,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
         // and the drawing agree.
         padding: EdgeInsets.fromLTRB(
           horizontalPadding,
-          math.max(_verticalPadding, MediaQuery.paddingOf(context).top + 8),
+          _topPaddingFor(MediaQuery.paddingOf(context)),
           horizontalPadding,
-          math.max(_verticalPadding, MediaQuery.paddingOf(context).bottom + 8),
+          _bottomPaddingFor(MediaQuery.paddingOf(context)),
         ),
         child: SizedBox.expand(
           // Long-press selects text and the platform menu offers copy; taps
@@ -1081,6 +1237,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
           // running the zones too would toggle the chrome twice and cancel out.
           if (screenReader) return;
           if ((event.localPosition - origin).distance > _tapSlop) return;
+          if (_chromeVisible) {
+            _toggleChrome();
+            return;
+          }
           final double x = event.localPosition.dx;
           if (x < constraints.maxWidth * 0.3) {
             _flip(-1);
@@ -1857,8 +2017,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
         _lastWidth = constraints.maxWidth;
         final double width = math.max(80, constraints.maxWidth - horizontalPadding * 2);
         final EdgeInsets insets = MediaQuery.paddingOf(context);
-        final double topInset = math.max(_verticalPadding, insets.top + 8);
-        final double bottomInset = math.max(_verticalPadding, insets.bottom + 8);
+        final double topInset = _topPaddingFor(insets);
+        final double bottomInset = _bottomPaddingFor(insets);
         final double height = math.max(80, constraints.maxHeight - topInset - bottomInset);
         _lastSpec = spec;
         _lastContentWidth = width;
@@ -2049,17 +2209,16 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
                 children: <Widget>[
                   Expanded(
                     child: Slider(
-                      value: progress,
-                      onChanged: (double value) {
-                        final int target = (value * _chapters.length).floor().clamp(
-                          0,
-                          _chapters.length - 1,
-                        );
-                        if (target != _chapterIndex) _goToChapter(target);
-                      },
+                      value: (_dragProgress ?? progress).clamp(0.0, 1.0),
+                      onChangeStart: _onScrubStart,
+                      onChanged: _onScrubChanged,
+                      onChangeEnd: _onScrubEnd,
                     ),
                   ),
-                  Text(_percentLabel(progress), style: theme.textTheme.labelSmall),
+                  Text(
+                    _dragPageLabel ?? _percentLabel(_dragProgress ?? progress),
+                    style: theme.textTheme.labelSmall,
+                  ),
                 ],
               ),
             ),
