@@ -95,9 +95,20 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
 
   /// Progress slider position while the reader is dragging it.
   double? _dragProgress;
-  String? _dragPageLabel;
-  Timer? _seekTimer;
-  int _seekToken = 0;
+  Chapter? _scrubTarget;
+  int _scrubTargetWithin = 0;
+  bool _scrubBusy = false;
+  bool _scrubEnding = false;
+  int _scrubEpoch = 0;
+
+  /// Pages per chapter for the current layout. Filled by the background
+  /// counter so the scrub label can show a whole-book page number instead of
+  /// just a page inside the current chapter.
+  final Map<int, int> _pageCounts = <int, int>{};
+  int _bookPageCount = 0;
+  bool _bookPageCountComplete = false;
+  int _pageCountToken = 0;
+  int? _pageCountKey;
 
   /// Time spent in this book, flushed to a reading session on [dispose].
   late final ReadingSessionRecorder _session;
@@ -140,7 +151,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
   @override
   void dispose() {
     _prefetchTimer?.cancel();
-    _seekTimer?.cancel();
+    _scrubEpoch++;
+    _pageCountToken++;
     _saveProgress();
     unawaited(_session.flush(DateTime.now()));
     _coverSnap?.dispose();
@@ -252,6 +264,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
         _paginating = false;
         _pageIndex = target.clamp(0, math.max(0, pages.length - 1));
         _restoredOffset = -1;
+        if (_pageCountKey == pageCacheHash(spec, pageWidth: width, pageHeight: height)) {
+          _pageCounts[chapter.index] = pages.length;
+        }
       });
       // The PageView is built from `_pages`, so the controller only has clients
       // after the frame that swaps the list; jump once that frame is done.
@@ -297,6 +312,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
       chapterIndex: chapter.index,
       layoutHash: cacheHash,
     );
+    if (!mounted) return const <PageSpan>[];
     if (cached != null && cached.pages.isNotEmpty) {
       return cached.pages
           .map(
@@ -392,6 +408,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
   /// Jumps to [charOffset] inside [chapterIndex] (bookmark navigation).
   void _jumpTo(int chapterIndex, int charOffset) {
     if (_chapters.isEmpty) return;
+    _cancelScrub();
     _saveProgress();
     _chapterTurnController?.stop();
     final int target = chapterIndex.clamp(0, _chapters.length - 1);
@@ -414,6 +431,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     if (_chapters.isEmpty) return;
     final int next = index.clamp(0, _chapters.length - 1);
     if (next == _chapterIndex) return;
+    _cancelScrub();
     _saveProgress();
     _chapterTurnController?.stop();
     setState(() {
@@ -451,11 +469,23 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     return _chapters[lo];
   }
 
+  void _cancelScrub() {
+    _scrubEpoch++;
+    _scrubTarget = null;
+    _scrubEnding = false;
+    _dragProgress = null;
+  }
+
   void _onScrubStart(double value) {
-    _seekTimer?.cancel();
+    _scrubEnding = false;
   }
 
   /// Moves the page while the slider thumb is still under the finger.
+  ///
+  /// A timer that was reset on every pointer move never fired while the finger
+  /// kept moving, so the page only changed on release. The preview now starts
+  /// as soon as a different chapter is requested and always keeps working on
+  /// the latest request.
   void _onScrubChanged(double value) {
     if (_chapters.isEmpty) return;
     final int bookLength = _bookLength();
@@ -465,33 +495,82 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     final Chapter? chapter = _chapterForOffset(absolute);
     if (chapter == null) return;
     final int within = (absolute - chapter.startOffset).clamp(0, chapter.length);
-    setState(() => _dragProgress = clamped);
+    setState(() {
+      _dragProgress = clamped;
+      _scrubEnding = false;
+    });
 
     if (chapter.index == _chapterIndex && _pages.isNotEmpty) {
-      _seekTimer?.cancel();
-      _seekToken++;
+      _scrubEpoch++;
+      _scrubTarget = null;
       final int page = pageIndexForOffset(_pages, within);
       setState(() {
         _pageIndex = page;
-        _dragPageLabel = '${page + 1}/${_pages.length}';
+        _pageCounts[chapter.index] = _pages.length;
       });
       _pageController.jumpToPage(page);
-      _saveProgress();
       return;
     }
 
-    _seekTimer?.cancel();
-    final int token = ++_seekToken;
-    _seekTimer = Timer(const Duration(milliseconds: 50), () {
-      if (!mounted || token != _seekToken) return;
-      unawaited(_previewChapterPage(chapter, within, token));
-    });
+    _scrubTarget = chapter;
+    _scrubTargetWithin = within;
+    unawaited(_pumpScrubPreview());
   }
 
-  Future<void> _previewChapterPage(Chapter chapter, int within, int token) async {
-    if (!mounted || token != _seekToken) return;
+  Future<void> _pumpScrubPreview() async {
+    if (_scrubBusy) return;
+    final Chapter? chapter = _scrubTarget;
+    if (chapter == null) return;
+    final int within = _scrubTargetWithin;
+    final int epoch = _scrubEpoch;
+    _scrubBusy = true;
+    bool applied = false;
+    try {
+      final ({List<PageSpan> pages, int cacheHash})? result = await _layoutForScrub(chapter);
+      final Chapter? current = _scrubTarget;
+      if (mounted &&
+          epoch == _scrubEpoch &&
+          result != null &&
+          current != null &&
+          current.index == chapter.index &&
+          _scrubTargetWithin == within) {
+        final List<PageSpan> pages = result.pages;
+        final int page = pageIndexForOffset(pages, within);
+        setState(() {
+          _paginateToken++;
+          _paginating = false;
+          _chapterIndex = chapter.index;
+          _restoredOffset = -1;
+          _pages = pages;
+          _pageIndex = page;
+          _layoutHash = result.cacheHash;
+          _contentSize = Size(_lastContentWidth, _lastContentHeight);
+          _cacheKey = '${chapter.index}|${result.cacheHash}';
+          _chapterTurn = null;
+          _chapterTurning = false;
+          _pageCounts[chapter.index] = pages.length;
+        });
+        _replacePageController(page);
+        applied = true;
+      }
+    } finally {
+      _scrubBusy = false;
+    }
+    if (!mounted) return;
+    final Chapter? pending = _scrubTarget;
+    if (pending != null && (pending.index != chapter.index || _scrubTargetWithin != within)) {
+      unawaited(_pumpScrubPreview());
+    } else if (_scrubEnding) {
+      _scrubTarget = null;
+      _scrubEnding = false;
+      if (applied) _saveProgress();
+      setState(() => _dragProgress = null);
+    }
+  }
+
+  Future<({List<PageSpan> pages, int cacheHash})?> _layoutForScrub(Chapter chapter) async {
     final LayoutSpec? spec = _lastSpec;
-    if (spec == null || _lastContentWidth <= 0 || _lastContentHeight <= 0) return;
+    if (spec == null || _lastContentWidth <= 0 || _lastContentHeight <= 0) return null;
     final int start = chapter.startOffset.clamp(0, _fullText.length);
     final int end = chapter.endOffset.clamp(start, _fullText.length);
     final String chapterText = _fullText.substring(start, end);
@@ -502,9 +581,8 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
       pageHeight: _lastContentHeight,
       firstPageInset: firstPageInset,
     );
-    final List<PageSpan> pages;
     try {
-      pages = await _layout(
+      final List<PageSpan> pages = await _layout(
         chapter,
         chapterText,
         spec,
@@ -512,32 +590,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
         _lastContentHeight,
         firstPageInset: firstPageInset,
       );
+      return (pages: pages, cacheHash: cacheHash);
     } on Object catch (error) {
       ref.read(loggerProvider).debug('scrub preview failed for chapter ${chapter.index}: $error');
-      return;
+      return null;
     }
-    if (!mounted || token != _seekToken) return;
-    final int page = pageIndexForOffset(pages, within);
-    setState(() {
-      _paginateToken++;
-      _paginating = false;
-      _chapterIndex = chapter.index;
-      _restoredOffset = -1;
-      _pages = pages;
-      _pageIndex = page;
-      _layoutHash = cacheHash;
-      _contentSize = Size(_lastContentWidth, _lastContentHeight);
-      _cacheKey = '${chapter.index}|$cacheHash';
-      _chapterTurn = null;
-      _chapterTurning = false;
-      _dragPageLabel = '${page + 1}/${pages.length}';
-    });
-    _replacePageController(page);
-    _saveProgress();
   }
 
   void _onScrubEnd(double value) {
-    _seekTimer?.cancel();
     if (_chapters.isEmpty) return;
     final int bookLength = _bookLength();
     if (bookLength <= 0) return;
@@ -547,27 +607,119 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     if (chapter == null) return;
     final int within = (absolute - chapter.startOffset).clamp(0, chapter.length);
     if (chapter.index == _chapterIndex && _pages.isNotEmpty) {
-      _seekToken++;
+      _scrubEpoch++;
+      _scrubTarget = null;
+      _scrubEnding = false;
       final int page = pageIndexForOffset(_pages, within);
       setState(() {
         _pageIndex = page;
+        _pageCounts[chapter.index] = _pages.length;
         _dragProgress = null;
-        _dragPageLabel = null;
       });
       _pageController.jumpToPage(page);
       _saveProgress();
       return;
     }
-    final int token = ++_seekToken;
-    unawaited(_finishScrub(chapter, within, token));
+    _scrubTarget = chapter;
+    _scrubTargetWithin = within;
+    _scrubEnding = true;
+    unawaited(_pumpScrubPreview());
   }
 
-  Future<void> _finishScrub(Chapter chapter, int within, int token) async {
-    await _previewChapterPage(chapter, within, token);
-    if (!mounted || token != _seekToken) return;
+  int? _bookPageNumber(int chapterIndex, int pageInChapter) {
+    int before = 0;
+    for (final Chapter chapter in _chapters) {
+      if (chapter.index >= chapterIndex) break;
+      final int? count = _pageCounts[chapter.index];
+      if (count == null) return null;
+      before += count;
+    }
+    return before + pageInChapter + 1;
+  }
+
+  String _overallPageLabel() {
+    final int? overall = _bookPageNumber(_chapterIndex, _pageIndex);
+    if (overall == null) {
+      return _pages.isEmpty ? '0/0' : '${_pageIndex + 1}/${_pages.length}';
+    }
+    if (_bookPageCountComplete && _bookPageCount > 0) {
+      return '$overall/$_bookPageCount';
+    }
+    return '$overall';
+  }
+
+  void _ensurePageCounts(int key, LayoutSpec spec, double width, double height) {
+    if (_pageCountKey == key) return;
+    _pageCountKey = key;
+    _pageCounts.clear();
+    _bookPageCount = 0;
+    _bookPageCountComplete = false;
+    final int token = ++_pageCountToken;
+    unawaited(_countAllPages(token: token, spec: spec, width: width, height: height));
+  }
+
+  Future<void> _countAllPages({
+    required int token,
+    required LayoutSpec spec,
+    required double width,
+    required double height,
+  }) async {
+    final List<Chapter> chapters = List<Chapter>.of(_chapters);
+    final Map<int, int> counts = <int, int>{};
+    final PageLayoutRepository cache = ref.read(pageLayoutRepositoryProvider);
+    final TextLayoutEngine engine = ref.read(textLayoutEngineProvider);
+    for (final Chapter chapter in chapters) {
+      if (!mounted || token != _pageCountToken) return;
+      final int start = chapter.startOffset.clamp(0, _fullText.length);
+      final int end = chapter.endOffset.clamp(start, _fullText.length);
+      final double firstPageInset = readerHeadingHeight(chapter.title, spec, width);
+      final int cacheHash = pageCacheHash(
+        spec,
+        pageWidth: width,
+        pageHeight: height,
+        firstPageInset: firstPageInset,
+      );
+      try {
+        final CachedPageLayout? cached = await cache.read(
+          bookId: widget.bookId,
+          chapterIndex: chapter.index,
+          layoutHash: cacheHash,
+        );
+        if (!mounted || token != _pageCountToken) return;
+        if (cached != null && cached.pages.isNotEmpty) {
+          counts[chapter.index] = cached.pages.length;
+        } else {
+          final List<PageSpan> pages = await engine.paginate(
+            PaginationRequest(
+              chapterIndex: chapter.index,
+              text: _fullText.substring(start, end),
+              spec: spec,
+              pageWidth: width,
+              pageHeight: height,
+              firstPageInset: firstPageInset,
+            ),
+          );
+          counts[chapter.index] = pages.length;
+        }
+      } on Object catch (error) {
+        ref.read(loggerProvider).debug('page count failed for chapter ${chapter.index}: $error');
+        counts[chapter.index] = 0;
+      }
+      if (!mounted || token != _pageCountToken) return;
+      _pageCounts[chapter.index] = counts[chapter.index] ?? 0;
+      if (_dragProgress != null && (counts.length % 8 == 0 || counts.length == chapters.length)) {
+        setState(() {});
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    if (!mounted || token != _pageCountToken) return;
+    final int total = counts.values.fold<int>(0, (int sum, int value) => sum + value);
     setState(() {
-      _dragProgress = null;
-      _dragPageLabel = null;
+      _pageCounts
+        ..clear()
+        ..addAll(counts);
+      _bookPageCount = total;
+      _bookPageCountComplete = counts.length == chapters.length;
     });
   }
 
@@ -1983,8 +2135,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     return _chapters[_chapterIndex.clamp(0, _chapters.length - 1)].title;
   }
 
-  /// Current page over the pages of the open chapter.
-  String _pageCounter() => _pages.isEmpty ? '0/0' : '${_pageIndex + 1}/${_pages.length}';
+  /// Current page over the pages of the open chapter, or the whole-book page
+  /// while the reader is scrubbing the progress bar.
+  String _pageCounter() {
+    if (_dragProgress != null) return _overallPageLabel();
+    return _pages.isEmpty ? '0/0' : '${_pageIndex + 1}/${_pages.length}';
+  }
 
   String _percentLabel(double progress) => '${(progress * 100).toStringAsFixed(2)}%';
 
@@ -2025,6 +2181,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
         _lastContentHeight = height;
         _lastHorizontalPadding = horizontalPadding;
         _lastConstraints = constraints;
+        final int pageCountKey = pageCacheHash(spec, pageWidth: width, pageHeight: height);
+        if (pageCountKey != _pageCountKey) {
+          WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+            if (!mounted) return;
+            _ensurePageCounts(pageCountKey, spec, width, height);
+          });
+        }
         final double firstPageInset = readerHeadingHeight(chapter.title, spec, width);
         final bool stale =
             _pages.isEmpty ||
@@ -2216,7 +2379,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
                     ),
                   ),
                   Text(
-                    _dragPageLabel ?? _percentLabel(_dragProgress ?? progress),
+                    _dragProgress != null ? _overallPageLabel() : _percentLabel(progress),
                     style: theme.textTheme.labelSmall,
                   ),
                 ],
