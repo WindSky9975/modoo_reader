@@ -47,7 +47,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
   /// Hair of tracking keeps CJK punctuation from touching the next glyph.
   static const double _letterSpacing = 0.2;
 
-  final PageController _pageController = PageController();
+  PageController _pageController = PageController();
 
   List<Chapter> _chapters = const <Chapter>[];
   List<PageSpan> _pages = const <PageSpan>[];
@@ -382,6 +382,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     setState(() {
       _chapterIndex = target;
       _restoredOffset = _chapters[target].startOffset + charOffset;
+      _replacePageController(0);
       _pages = const <PageSpan>[];
       _pageIndex = 0;
       _cacheKey = '';
@@ -401,6 +402,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     _chapterTurnController?.stop();
     setState(() {
       _chapterIndex = next;
+      _replacePageController(0);
       _pages = const <PageSpan>[];
       _pageIndex = 0;
       _cacheKey = '';
@@ -830,6 +832,17 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     _commitChapterTurn(to, spec, width, height, firstPageInset, cacheHash, chapter);
   }
 
+  /// Replaces the PageView controller so the new chapter's page list mounts
+  /// directly at [initialPage]. Reusing the old controller keeps its page
+  /// offset for one frame, which reads as a flash after a chapter turn.
+  void _replacePageController(int initialPage) {
+    final PageController previous = _pageController;
+    _pageController = PageController(initialPage: initialPage);
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      previous.dispose();
+    });
+  }
+
   void _commitChapterTurn(
     _PageSnapshot to,
     LayoutSpec spec,
@@ -840,6 +853,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     Chapter chapter,
   ) {
     _chapterTurnController?.value = 1;
+    _replacePageController(to.pageIndex);
     setState(() {
       _chapterIndex = to.chapterIndex;
       _pages = to.pages;
@@ -853,12 +867,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
       _paginateToken++;
       _chapterTurn = null;
       _chapterTurning = false;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
-      if (!mounted) return;
-      if (_pageController.hasClients) {
-        _pageController.jumpToPage(to.pageIndex);
-      }
     });
     _saveProgress();
     _schedulePrefetch(chapterIndex: chapter.index, spec: spec, width: width, height: height);
@@ -1923,7 +1931,10 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
         final Axis axis = _axisFor(settings.pageTurnId);
         final bool cover = settings.pageTurnId == 'cover';
         final Widget pager = PageView.builder(
-          key: ValueKey<String>(settings.pageTurnId),
+          // Re-create the pager per chapter: a fresh PageView state mounts the
+          // new controller directly at its initialPage instead of restoring the
+          // previous chapter's scroll offset for one frame.
+          key: ValueKey<String>('${settings.pageTurnId}:$_chapterIndex'),
           scrollDirection: axis,
           physics: cover ? const NeverScrollableScrollPhysics() : null,
           controller: _pageController,
@@ -2036,7 +2047,6 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Row(
                 children: <Widget>[
-                  Text(_pageCounter(), style: theme.textTheme.labelSmall),
                   Expanded(
                     child: Slider(
                       value: progress,
@@ -2456,7 +2466,7 @@ class _AnnotationDialogState extends State<_AnnotationDialog> {
 /// The scan itself is [searchBook] in `modoo_reader_engine` (pure Dart, literal
 /// match); this widget only owns the query text and the result list.
 /// Table of contents, sliding in from the left.
-class _TocDrawer extends StatelessWidget {
+class _TocDrawer extends StatefulWidget {
   const _TocDrawer({
     required this.chapters,
     required this.currentIndex,
@@ -2468,6 +2478,19 @@ class _TocDrawer extends StatelessWidget {
   final int currentIndex;
   final String bookTitle;
   final void Function(int index) onSelected;
+
+  @override
+  State<_TocDrawer> createState() => _TocDrawerState();
+}
+
+class _TocDrawerState extends State<_TocDrawer> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2482,16 +2505,16 @@ class _TocDrawer extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  if (bookTitle.isNotEmpty)
+                  if (widget.bookTitle.isNotEmpty)
                     Text(
-                      bookTitle,
+                      widget.bookTitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleMedium,
                     ),
                   const SizedBox(height: 2),
                   Text(
-                    context.l10n.chaptersCount(chapters.length),
+                    context.l10n.chaptersCount(widget.chapters.length),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -2502,22 +2525,31 @@ class _TocDrawer extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             const Divider(height: 1),
             Expanded(
-              child: ListView.builder(
-                itemCount: chapters.length,
-                itemBuilder: (BuildContext context, int index) {
-                  final bool selected = index == currentIndex;
-                  return ListTile(
-                    dense: true,
-                    selected: selected,
-                    selectedColor: theme.colorScheme.primary,
-                    title: Text(
-                      chapters[index].title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    onTap: () => onSelected(index),
-                  );
-                },
+              child: Scrollbar(
+                controller: _controller,
+                thumbVisibility: true,
+                interactive: true,
+                thickness: 8,
+                radius: const Radius.circular(4),
+                child: ListView.builder(
+                  controller: _controller,
+                  padding: const EdgeInsets.only(right: 12),
+                  itemCount: widget.chapters.length,
+                  itemBuilder: (BuildContext context, int index) {
+                    final bool selected = index == widget.currentIndex;
+                    return ListTile(
+                      dense: true,
+                      selected: selected,
+                      selectedColor: theme.colorScheme.primary,
+                      title: Text(
+                        widget.chapters[index].title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onTap: () => widget.onSelected(index),
+                    );
+                  },
+                ),
               ),
             ),
           ],
