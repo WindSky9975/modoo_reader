@@ -10,6 +10,10 @@
 
 ## [Unreleased]
 
+暂无改动。
+
+## [0.2.0] - 2026-12-20
+
 ### Added
 
 - **插件设置（M4）**：插件在 `manifest.settings` 里声明 `BoolSetting` / `IntSetting` /
