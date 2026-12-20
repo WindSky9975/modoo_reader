@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/painting.dart';
 import 'package:modoo_reader_engine/modoo_reader_engine.dart';
 
@@ -12,6 +14,43 @@ TextStyle readerTextStyle(LayoutSpec spec) => TextStyle(
   height: spec.lineHeight,
   letterSpacing: spec.letterSpacing,
 );
+
+/// The style for a chapter heading drawn at the top of the first page.
+///
+/// Derived from [spec] rather than from the theme so that changing font size
+/// also invalidates the cached page table (the heading height changes too).
+TextStyle readerHeadingStyle(LayoutSpec spec) => TextStyle(
+  fontFamily: spec.fontFamily,
+  fontSize: spec.fontSize * 1.35,
+  fontWeight: FontWeight.w600,
+  height: 1.4,
+);
+
+/// Vertical gap below the chapter heading, in logical pixels.
+double readerHeadingGap(LayoutSpec spec) => spec.fontSize * 0.9;
+
+/// Height reserved for the chapter heading plus its gap.
+///
+/// The reader passes this to [PaginationRequest.firstPageInset] and draws the
+/// heading with [readerHeadingStyle], so the measured inset and the drawn
+/// heading agree.
+double readerHeadingHeight(String title, LayoutSpec spec, double width) {
+  final String heading = title.trim();
+  if (heading.isEmpty || width <= 0) return 0;
+  final TextPainter painter = TextPainter(
+    text: TextSpan(text: heading, style: readerHeadingStyle(spec)),
+    textDirection: TextDirection.ltr,
+    textAlign: TextAlign.center,
+    maxLines: 2,
+    ellipsis: '…',
+  );
+  try {
+    painter.layout(maxWidth: width);
+    return painter.height + readerHeadingGap(spec);
+  } finally {
+    painter.dispose();
+  }
+}
 
 /// The style for a squeezed punctuation mark.
 ///
@@ -129,8 +168,12 @@ final class TextPainterLayoutEngine implements TextLayoutEngine {
 
       int pageStart = 0;
       double used = needs.first;
+      // The first page reserves room for the chapter heading. A heading taller
+      // than the page still leaves the first line on that page instead of
+      // producing an empty first page.
+      double limit = math.max(request.pageHeight - request.firstPageInset, needs.first);
       for (int i = 1; i < lineStarts.length; i++) {
-        if (used + needs[i] <= request.pageHeight) {
+        if (used + needs[i] <= limit) {
           used += needs[i];
           continue;
         }
@@ -146,6 +189,7 @@ final class TextPainterLayoutEngine implements TextLayoutEngine {
         for (int k = breakAt; k <= i; k++) {
           used += needs[k];
         }
+        limit = request.pageHeight;
       }
       pages.add(PageSpan(startOffset: lineStarts[pageStart], endOffset: text.length));
       return pages;

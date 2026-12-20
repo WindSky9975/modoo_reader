@@ -24,6 +24,7 @@ final class PaginationRequest {
     required this.spec,
     required this.pageWidth,
     required this.pageHeight,
+    this.firstPageInset = 0,
   });
 
   final int chapterIndex;
@@ -33,6 +34,13 @@ final class PaginationRequest {
   /// Content box in logical pixels, padding already removed.
   final double pageWidth;
   final double pageHeight;
+
+  /// Space reserved at the top of the first page for the chapter heading.
+  ///
+  /// The heading is drawn outside the measured text but still has to take up
+  /// room: without this inset the first page would overflow by the height of
+  /// the title. Zero keeps the old behaviour for callers without a heading.
+  final double firstPageInset;
 }
 
 /// Pagination seam.
@@ -67,17 +75,28 @@ PageSpan? pageForOffset(List<PageSpan> pages, int charOffset) {
 
 /// Bumped whenever the paginator changes which offsets it cuts at, so cached
 /// page tables from the old algorithm are never reused.
-const int pageCacheVersion = 2;
+const int pageCacheVersion = 3;
 
 /// Cache key for a page table: the layout spec plus the content box.
 ///
 /// `LayoutSpec.layoutHash` only covers typography; the same chapter paginates
 /// differently at another width or height (rotation, splitting the window,
 /// hiding the chrome), so the cache row must be keyed on both or a stale table
-/// gets reused and pages render half empty.
-int pageCacheHash(LayoutSpec spec, {required double pageWidth, required double pageHeight}) {
+/// gets reused and pages render half empty. [firstPageInset] is part of the
+/// key because a chapter heading changes where the first page ends.
+int pageCacheHash(
+  LayoutSpec spec, {
+  required double pageWidth,
+  required double pageHeight,
+  double firstPageInset = 0,
+}) {
   int hash = spec.layoutHash;
-  for (final int value in <int>[pageCacheVersion, pageWidth.round(), pageHeight.round()]) {
+  for (final int value in <int>[
+    pageCacheVersion,
+    pageWidth.round(),
+    pageHeight.round(),
+    firstPageInset.round(),
+  ]) {
     hash ^= value & 0xffffffff;
     hash = (hash * 0x01000193) & 0xffffffff;
   }

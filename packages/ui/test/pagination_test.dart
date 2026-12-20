@@ -181,4 +181,58 @@ void main() {
       }
     });
   });
+
+  group('first page heading', () {
+    test('the heading inset leaves room on the first page only', () async {
+      final String text = _sampleText();
+      final List<PageSpan> withoutHeading = await engine.paginate(
+        PaginationRequest(chapterIndex: 0, text: text, spec: spec, pageWidth: 320, pageHeight: 480),
+      );
+      final List<PageSpan> withHeading = await engine.paginate(
+        PaginationRequest(
+          chapterIndex: 0,
+          text: text,
+          spec: spec,
+          pageWidth: 320,
+          pageHeight: 480,
+          firstPageInset: 60,
+        ),
+      );
+      expect(withHeading.length, greaterThanOrEqualTo(withoutHeading.length));
+      expect(withHeading.first.endOffset, lessThanOrEqualTo(withoutHeading.first.endOffset));
+      expect(withHeading.first.startOffset, 0);
+      expect(withHeading.last.endOffset, text.length);
+      for (int index = 0; index < withHeading.length; index++) {
+        final PageSpan page = withHeading[index];
+        if (index > 0) {
+          expect(page.startOffset, withHeading[index - 1].endOffset);
+        }
+      }
+    });
+
+    test('a heading taller than the page still fits one line', () async {
+      final List<PageSpan> pages = await engine.paginate(
+        PaginationRequest(
+          chapterIndex: 0,
+          text: '第一章\n正文。',
+          spec: spec,
+          pageWidth: 320,
+          pageHeight: 100,
+          firstPageInset: 400,
+        ),
+      );
+      expect(pages, isNotEmpty);
+      expect(pages.first.startOffset, 0);
+      expect(pages.last.endOffset, '第一章\n正文。'.length);
+    });
+
+    test('heading height is positive and grows with the font size', () {
+      expect(readerHeadingHeight('', spec, 320), 0);
+      expect(readerHeadingHeight('第一章', spec, 0), 0);
+      final double small = readerHeadingHeight('第一章', const LayoutSpec(fontSize: 16), 320);
+      final double large = readerHeadingHeight('第一章', const LayoutSpec(fontSize: 24), 320);
+      expect(small, greaterThan(0));
+      expect(large, greaterThan(small));
+    });
+  });
 }

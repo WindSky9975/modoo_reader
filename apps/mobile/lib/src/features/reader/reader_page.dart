@@ -41,7 +41,7 @@ class ReaderPage extends ConsumerStatefulWidget {
   ConsumerState<ReaderPage> createState() => _ReaderPageState();
 }
 
-class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProviderStateMixin {
+class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStateMixin {
   static const double _verticalPadding = 20;
 
   /// Hair of tracking keeps CJK punctuation from touching the next glyph.
@@ -63,6 +63,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
   int _layoutHash = 0;
   Size _contentSize = Size.zero;
   String _cacheKey = '';
+
+  /// Cross-chapter page turn in progress, or null when idle.
+  _ChapterTurn? _chapterTurn;
+  bool _chapterTurning = false;
+  AnimationController? _chapterTurnController;
 
   /// Whole book text; needed to slice the next chapter for prefetching.
   String _fullText = '';
@@ -123,6 +128,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     _saveProgress();
     unawaited(_session.flush(DateTime.now()));
     _coverSnap?.dispose();
+    _chapterTurnController?.dispose();
     _coverOffset.dispose();
     _pageController.dispose();
     super.dispose();
@@ -176,9 +182,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     required LayoutSpec spec,
     required double width,
     required double height,
+    required double firstPageInset,
   }) async {
     final int token = ++_paginateToken;
-    final int cacheHash = pageCacheHash(spec, pageWidth: width, pageHeight: height);
+    final int cacheHash = pageCacheHash(
+      spec,
+      pageWidth: width,
+      pageHeight: height,
+      firstPageInset: firstPageInset,
+    );
     final String key = '${chapter.index}|$cacheHash';
     if (key == _cacheKey) return;
     _cacheKey = key;
@@ -198,7 +210,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
           : (_pages.isEmpty
                 ? -1
                 : chapter.startOffset + _pages[_pageIndex.clamp(0, _pages.length - 1)].startOffset);
-      final List<PageSpan> pages = await _layout(chapter, chapterText, spec, width, height);
+      final List<PageSpan> pages = await _layout(
+        chapter,
+        chapterText,
+        spec,
+        width,
+        height,
+        firstPageInset: firstPageInset,
+      );
       if (!mounted || token != _paginateToken) {
         // Superseded: a jump or a font change started a newer run. Clearing the
         // flag matters — the newer run resets the cache key, so the next build
@@ -247,9 +266,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     String chapterText,
     LayoutSpec spec,
     double width,
-    double height,
-  ) async {
-    final int cacheHash = pageCacheHash(spec, pageWidth: width, pageHeight: height);
+    double height, {
+    required double firstPageInset,
+  }) async {
+    final int cacheHash = pageCacheHash(
+      spec,
+      pageWidth: width,
+      pageHeight: height,
+      firstPageInset: firstPageInset,
+    );
     final PageLayoutRepository cache = ref.read(pageLayoutRepositoryProvider);
     final CachedPageLayout? cached = await cache.read(
       bookId: widget.bookId,
@@ -273,6 +298,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
             spec: spec,
             pageWidth: width,
             pageHeight: height,
+            firstPageInset: firstPageInset,
           ),
         );
     unawaited(
@@ -327,7 +353,15 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
       final int start = chapter.startOffset.clamp(0, _fullText.length);
       final int end = chapter.endOffset.clamp(start, _fullText.length);
       if (end <= start) return;
-      await _layout(chapter, _fullText.substring(start, end), spec, width, height);
+      final double firstPageInset = readerHeadingHeight(chapter.title, spec, width);
+      await _layout(
+        chapter,
+        _fullText.substring(start, end),
+        spec,
+        width,
+        height,
+        firstPageInset: firstPageInset,
+      );
     } on Object catch (error) {
       // A prefetch is an optimisation; failing it must not surface anywhere.
       ref.read(loggerProvider).debug('prefetch failed for chapter $chapterIndex: $error');
@@ -343,6 +377,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
   void _jumpTo(int chapterIndex, int charOffset) {
     if (_chapters.isEmpty) return;
     _saveProgress();
+    _chapterTurnController?.stop();
     final int target = chapterIndex.clamp(0, _chapters.length - 1);
     setState(() {
       _chapterIndex = target;
@@ -352,6 +387,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
       _cacheKey = '';
       _paginating = false;
       _paginateToken++;
+      _chapterTurn = null;
+      _chapterTurning = false;
+      _chromeVisible = false;
     });
   }
 
@@ -360,6 +398,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     final int next = index.clamp(0, _chapters.length - 1);
     if (next == _chapterIndex) return;
     _saveProgress();
+    _chapterTurnController?.stop();
     setState(() {
       _chapterIndex = next;
       _pages = const <PageSpan>[];
@@ -367,6 +406,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
       _cacheKey = '';
       _paginating = false;
       _paginateToken++;
+      _chapterTurn = null;
+      _chapterTurning = false;
+      _chromeVisible = false;
     });
     _saveProgress();
   }
@@ -474,13 +516,13 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
   }
 
   void _flip(int delta) {
-    if (_pages.isEmpty) return;
+    if (_pages.isEmpty || _chapterTurning) return;
     if (delta < 0 && _pageIndex == 0) {
-      _goToChapter(_chapterIndex - 1);
+      unawaited(_turnChapter(-1));
       return;
     }
     if (delta > 0 && _pageIndex >= _pages.length - 1) {
-      _goToChapter(_chapterIndex + 1);
+      unawaited(_turnChapter(1));
       return;
     }
     final int target = _pageIndex + delta;
@@ -564,6 +606,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
   /// Content width of the last layout pass, needed when a tap animates a turn.
   double _lastWidth = 0;
 
+  /// Inputs of the last layout pass, so a chapter boundary can lay out the
+  /// neighbour chapter the same way before turning into it.
+  LayoutSpec? _lastSpec;
+  double _lastContentWidth = 0;
+  double _lastContentHeight = 0;
+  double _lastHorizontalPadding = 0;
+  BoxConstraints _lastConstraints = const BoxConstraints();
+
   /// Tweens [_coverOffset] so a released drag settles instead of snapping.
   AnimationController? _coverSnap;
   VoidCallback? _snapListener;
@@ -574,10 +624,12 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
   }
 
   void _startCoverDrag() {
+    if (_chapterTurning) return;
     _coverSnap?.stop();
   }
 
   void _updateCoverDrag(double delta, double width) {
+    if (_chapterTurning) return;
     final double next = (_coverOffset.value + delta).clamp(-width, width);
     _coverOffset.value = next;
     final int preview = next == 0 ? 0 : (next < 0 ? 1 : -1);
@@ -649,6 +701,241 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     );
   }
 
+  /// Captures what is needed to draw the page currently on screen.
+  _PageSnapshot _snapshotOfCurrentPage(LayoutSpec spec) {
+    final int index = _chapterIndex.clamp(0, math.max(0, _chapters.length - 1));
+    final Chapter chapter = _chapters[index];
+    return _PageSnapshot(
+      chapterIndex: index,
+      chapterTitle: chapter.title,
+      pages: _pages,
+      pageIndex: _pageIndex.clamp(0, math.max(0, _pages.length - 1)),
+      text: _fullText,
+      start: chapter.startOffset.clamp(0, _fullText.length),
+      end: chapter.endOffset.clamp(0, _fullText.length),
+      spec: spec,
+      horizontalPadding: _lastHorizontalPadding,
+      constraints: _lastConstraints,
+    );
+  }
+
+  /// Turns to the previous (-1) or next (+1) chapter with the same animation
+  /// the in-chapter page turn uses.
+  ///
+  /// The neighbour chapter is laid out first (usually already in the
+  /// `page_layouts` cache after [_schedulePrefetch]) and then two snapshots are
+  /// slid past each other. The old page stays on screen during the await, so a
+  /// boundary turn never flashes a spinner or empties the page.
+  Future<void> _turnChapter(int direction) async {
+    if (_chapterTurning || _pages.isEmpty || _chapters.isEmpty) return;
+    final int target = _chapterIndex + direction;
+    if (target < 0 || target >= _chapters.length) return;
+    final LayoutSpec? spec = _lastSpec;
+    final double width = _lastContentWidth;
+    final double height = _lastContentHeight;
+    if (spec == null || width <= 0 || height <= 0) {
+      _goToChapter(target);
+      return;
+    }
+    final Chapter chapter = _chapters[target];
+    final int fromChapter = _chapterIndex;
+    final List<PageSpan> fromPages = _pages;
+    final _PageSnapshot from = _snapshotOfCurrentPage(spec);
+    final int start = chapter.startOffset.clamp(0, _fullText.length);
+    final int end = chapter.endOffset.clamp(start, _fullText.length);
+    final String chapterText = _fullText.substring(start, end);
+    final double firstPageInset = readerHeadingHeight(chapter.title, spec, width);
+    _chapterTurning = true;
+    List<PageSpan> pages;
+    try {
+      pages = await _layout(
+        chapter,
+        chapterText,
+        spec,
+        width,
+        height,
+        firstPageInset: firstPageInset,
+      );
+    } on Object catch (error) {
+      _chapterTurning = false;
+      if (mounted) {
+        ref.read(loggerProvider).debug('chapter turn layout failed: $error');
+        _goToChapter(target);
+      }
+      return;
+    }
+    if (!mounted || _chapterIndex != fromChapter || !identical(_pages, fromPages)) {
+      _chapterTurning = false;
+      return;
+    }
+    if (pages.isEmpty) {
+      _chapterTurning = false;
+      _goToChapter(target);
+      return;
+    }
+    final int pageIndex = direction > 0 ? 0 : pages.length - 1;
+    final _PageSnapshot to = _PageSnapshot(
+      chapterIndex: target,
+      chapterTitle: chapter.title,
+      pages: pages,
+      pageIndex: pageIndex,
+      text: _fullText,
+      start: start,
+      end: end,
+      spec: spec,
+      horizontalPadding: _lastHorizontalPadding,
+      constraints: _lastConstraints,
+    );
+    final String mode = ref.read(readerSettingsControllerProvider).pageTurnId;
+    final int cacheHash = pageCacheHash(
+      spec,
+      pageWidth: width,
+      pageHeight: height,
+      firstPageInset: firstPageInset,
+    );
+    if (mode == 'none') {
+      _commitChapterTurn(to, spec, width, height, firstPageInset, cacheHash, chapter);
+      return;
+    }
+    final AnimationController controller = _chapterTurnController ??= AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    );
+    controller.stop();
+    final _ChapterTurn turn = _ChapterTurn(
+      from: from,
+      to: to,
+      direction: direction,
+      mode: mode,
+      width: width,
+      height: height,
+    );
+    setState(() => _chapterTurn = turn);
+    try {
+      await controller.forward(from: 0).orCancel;
+    } on TickerCanceled {
+      if (mounted && _chapterTurn == turn) {
+        setState(() {
+          _chapterTurn = null;
+          _chapterTurning = false;
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    if (_chapterTurn != turn) {
+      _chapterTurning = false;
+      return;
+    }
+    _commitChapterTurn(to, spec, width, height, firstPageInset, cacheHash, chapter);
+  }
+
+  void _commitChapterTurn(
+    _PageSnapshot to,
+    LayoutSpec spec,
+    double width,
+    double height,
+    double firstPageInset,
+    int cacheHash,
+    Chapter chapter,
+  ) {
+    _chapterTurnController?.value = 1;
+    setState(() {
+      _chapterIndex = to.chapterIndex;
+      _pages = to.pages;
+      _pageIndex = to.pageIndex;
+      _layoutHash = cacheHash;
+      _contentSize = Size(width, height);
+      _cacheKey = '${chapter.index}|$cacheHash';
+      _paginateError = null;
+      _restoredOffset = -1;
+      _paginating = false;
+      _paginateToken++;
+      _chapterTurn = null;
+      _chapterTurning = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      if (!mounted) return;
+      if (_pageController.hasClients) {
+        _pageController.jumpToPage(to.pageIndex);
+      }
+    });
+    _saveProgress();
+    _schedulePrefetch(chapterIndex: chapter.index, spec: spec, width: width, height: height);
+  }
+
+  /// Draws the outgoing and incoming pages of a chapter-boundary turn.
+  Widget _buildChapterTurnOverlay(BuildContext context) {
+    final _ChapterTurn? turn = _chapterTurn;
+    final AnimationController? controller = _chapterTurnController;
+    if (turn == null || controller == null) return const SizedBox.shrink();
+    final Widget from = _renderPage(
+      context: context,
+      chapterIndex: turn.from.chapterIndex,
+      chapterTitle: turn.from.chapterTitle,
+      pages: turn.from.pages,
+      pageIndex: turn.from.pageIndex,
+      text: turn.from.text,
+      start: turn.from.start,
+      end: turn.from.end,
+      spec: turn.from.spec,
+      horizontalPadding: turn.from.horizontalPadding,
+      constraints: turn.from.constraints,
+      interactive: false,
+    );
+    final Widget to = _renderPage(
+      context: context,
+      chapterIndex: turn.to.chapterIndex,
+      chapterTitle: turn.to.chapterTitle,
+      pages: turn.to.pages,
+      pageIndex: turn.to.pageIndex,
+      text: turn.to.text,
+      start: turn.to.start,
+      end: turn.to.end,
+      spec: turn.to.spec,
+      horizontalPadding: turn.to.horizontalPadding,
+      constraints: turn.to.constraints,
+      interactive: false,
+    );
+    final double width = turn.width;
+    final double height = turn.height;
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: controller,
+        builder: (BuildContext context, Widget? _) {
+          final double t = Curves.easeOutCubic.transform(controller.value);
+          if (turn.mode == 'cover') {
+            final double dx = turn.direction > 0 ? -width * t : width * t;
+            return Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                to,
+                Transform.translate(offset: Offset(dx, 0), child: from),
+              ],
+            );
+          }
+          final bool vertical = turn.mode == 'vertical';
+          final double travel = vertical ? height : width;
+          final double fromOffset = -turn.direction * travel * t;
+          final double toOffset = turn.direction * travel * (1 - t);
+          return Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              Transform.translate(
+                offset: vertical ? Offset(0, fromOffset) : Offset(fromOffset, 0),
+                child: from,
+              ),
+              Transform.translate(
+                offset: vertical ? Offset(0, toOffset) : Offset(toOffset, 0),
+                child: to,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   /// Body of one page: the shared style, selection, and (optionally) taps.
   Widget _pageContent({
     required BuildContext context,
@@ -661,7 +948,45 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     required BoxConstraints constraints,
     required bool interactive,
   }) {
-    final PageSpan page = _pages[index];
+    final String chapterTitle = _chapters.isEmpty
+        ? ''
+        : _chapters[_chapterIndex.clamp(0, _chapters.length - 1)].title;
+    return _renderPage(
+      context: context,
+      chapterIndex: _chapterIndex,
+      chapterTitle: chapterTitle,
+      pages: _pages,
+      pageIndex: index,
+      text: text,
+      start: start,
+      end: end,
+      spec: spec,
+      horizontalPadding: horizontalPadding,
+      constraints: constraints,
+      interactive: interactive,
+    );
+  }
+
+  /// Draws one page from explicit inputs.
+  ///
+  /// The cross-chapter transition draws the outgoing and incoming pages from
+  /// snapshots, so this cannot read `_pages`/`_chapterIndex` directly: doing so
+  /// would make the outgoing page flash to the new chapter mid-animation.
+  Widget _renderPage({
+    required BuildContext context,
+    required int chapterIndex,
+    required String chapterTitle,
+    required List<PageSpan> pages,
+    required int pageIndex,
+    required String text,
+    required int start,
+    required int end,
+    required LayoutSpec spec,
+    required double horizontalPadding,
+    required BoxConstraints constraints,
+    required bool interactive,
+  }) {
+    final PageSpan page = pages[pageIndex];
     final int from = (start + page.startOffset).clamp(0, end);
     final int to = (start + page.endOffset).clamp(from, end);
     // `SelectionArea` inside competes for taps in the gesture arena, so taps are
@@ -677,7 +1002,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     final List<Annotation> highlights = <Annotation>[
       for (final Annotation note
           in ref.watch(annotationsProvider(widget.bookId)).value ?? const <Annotation>[])
-        if (note.highlighted && note.chapterIndex == _chapterIndex) note,
+        if (note.highlighted && note.chapterIndex == chapterIndex) note,
     ];
     final Widget pageText = Text.rich(
       // Same style, alignment and squeezing the paginator measured with,
@@ -686,6 +1011,23 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
       style: readerTextStyle(spec),
       textAlign: readerTextAlign(spec),
     );
+    final String heading = chapterTitle.trim();
+    final Widget content = pageIndex == 0 && heading.isNotEmpty
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                heading,
+                style: readerHeadingStyle(spec),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              SizedBox(height: readerHeadingGap(spec)),
+              Expanded(child: pageText),
+            ],
+          )
+        : pageText;
     final Widget body = ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: Padding(
@@ -703,7 +1045,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
           // still reach the Listener above. A screen reader gets the plain
           // text instead: `SelectionArea` answers its own double tap with the
           // selection toolbar, which would hide the reader menu from TalkBack.
-          child: screenReader ? pageText : SelectionArea(child: pageText),
+          child: screenReader ? content : SelectionArea(child: content),
         ),
       ),
     );
@@ -711,14 +1053,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     // Screen readers get one node per page with the page actions attached: the
     // three invisible tap zones below are useless to TalkBack on their own.
     final ModooLocalizations strings = context.l10n;
-    final String chapterTitle = _chapters.isEmpty
-        ? ''
-        : _chapters[_chapterIndex.clamp(0, _chapters.length - 1)].title;
-    final int pageNumber = math.min(_pageIndex, math.max(0, _pages.length - 1)) + 1;
+    final int pageNumber = pageIndex + 1;
     return Semantics(
       container: true,
       hint: strings.readerGestureHint,
-      label: strings.readerPageLabel(chapterTitle, pageNumber, _pages.length),
+      label: strings.readerPageLabel(chapterTitle, pageNumber, pages.length),
       onTap: _toggleChrome,
       customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
         CustomSemanticsAction(label: strings.previousPage): () => _flip(-1),
@@ -1376,7 +1715,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
                     style: theme.textTheme.titleSmall,
                   ),
                   Text(
-                    '${_chapterIndex + 1}/${_chapters.length} · ${(progress * 100).round()}%',
+                    '${_pageCounter()} · ${_percentLabel(progress)}',
                     style: theme.textTheme.labelSmall,
                   ),
                 ],
@@ -1476,6 +1815,11 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
     return _chapters[_chapterIndex.clamp(0, _chapters.length - 1)].title;
   }
 
+  /// Current page over the pages of the open chapter.
+  String _pageCounter() => _pages.isEmpty ? '0/0' : '${_pageIndex + 1}/${_pages.length}';
+
+  String _percentLabel(double progress) => '${(progress * 100).toStringAsFixed(2)}%';
+
   Widget _buildError(String message) => Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
@@ -1508,9 +1852,21 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
         final double topInset = math.max(_verticalPadding, insets.top + 8);
         final double bottomInset = math.max(_verticalPadding, insets.bottom + 8);
         final double height = math.max(80, constraints.maxHeight - topInset - bottomInset);
+        _lastSpec = spec;
+        _lastContentWidth = width;
+        _lastContentHeight = height;
+        _lastHorizontalPadding = horizontalPadding;
+        _lastConstraints = constraints;
+        final double firstPageInset = readerHeadingHeight(chapter.title, spec, width);
         final bool stale =
             _pages.isEmpty ||
-            _layoutHash != pageCacheHash(spec, pageWidth: width, pageHeight: height) ||
+            _layoutHash !=
+                pageCacheHash(
+                  spec,
+                  pageWidth: width,
+                  pageHeight: height,
+                  firstPageInset: firstPageInset,
+                ) ||
             _contentSize != Size(width, height);
         // Measuring has side effects (cache writes, setState), so it must not
         // run inside the layout/build phase: schedule it for after the frame.
@@ -1526,6 +1882,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
                 spec: spec,
                 width: width,
                 height: height,
+                firstPageInset: firstPageInset,
               ),
             );
           });
@@ -1657,6 +2014,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
                 ),
               ),
             ),
+            if (_chapterTurn != null) Positioned.fill(child: _buildChapterTurnOverlay(context)),
           ],
         );
       },
@@ -1678,10 +2036,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Row(
                 children: <Widget>[
-                  Text(
-                    '${_chapterIndex + 1}/${_chapters.length}',
-                    style: theme.textTheme.labelSmall,
-                  ),
+                  Text(_pageCounter(), style: theme.textTheme.labelSmall),
                   Expanded(
                     child: Slider(
                       value: progress,
@@ -1694,7 +2049,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with SingleTickerProvid
                       },
                     ),
                   ),
-                  Text('${(progress * 100).round()}%', style: theme.textTheme.labelSmall),
+                  Text(_percentLabel(progress), style: theme.textTheme.labelSmall),
                 ],
               ),
             ),
@@ -2295,4 +2650,58 @@ class _SearchSheetState extends State<_SearchSheet> {
       overflow: TextOverflow.ellipsis,
     );
   }
+}
+
+/// Everything needed to draw one page without reading the live state.
+///
+/// The chapter-boundary turn renders both the outgoing and the incoming page
+/// from snapshots; reading `_pages`/`_chapterIndex` directly would make the
+/// outgoing page flash to the new chapter halfway through the animation.
+final class _PageSnapshot {
+  const _PageSnapshot({
+    required this.chapterIndex,
+    required this.chapterTitle,
+    required this.pages,
+    required this.pageIndex,
+    required this.text,
+    required this.start,
+    required this.end,
+    required this.spec,
+    required this.horizontalPadding,
+    required this.constraints,
+  });
+
+  final int chapterIndex;
+  final String chapterTitle;
+  final List<PageSpan> pages;
+  final int pageIndex;
+  final String text;
+  final int start;
+  final int end;
+  final LayoutSpec spec;
+  final double horizontalPadding;
+  final BoxConstraints constraints;
+}
+
+/// A chapter-boundary turn in progress: two page snapshots plus the motion.
+final class _ChapterTurn {
+  const _ChapterTurn({
+    required this.from,
+    required this.to,
+    required this.direction,
+    required this.mode,
+    required this.width,
+    required this.height,
+  });
+
+  final _PageSnapshot from;
+  final _PageSnapshot to;
+
+  /// +1 when moving to the next chapter, -1 for the previous one.
+  final int direction;
+
+  /// `slide`, `cover` or `vertical`, matching [ReaderSettings.pageTurnId].
+  final String mode;
+  final double width;
+  final double height;
 }
