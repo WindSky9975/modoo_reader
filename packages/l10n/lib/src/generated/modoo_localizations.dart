@@ -406,6 +406,12 @@ abstract class ModooLocalizations {
   /// **'准备朗读…'**
   String get listenWaiting;
 
+  /// Shown in the listen sheet while the next chapter is loaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在加载下一章…'**
+  String get listenLoadingNext;
+
   /// Shown when the platform speech engine reports an error.
   ///
   /// In zh, this message translates to:

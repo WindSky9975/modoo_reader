@@ -249,6 +249,33 @@ void main() {
       expect(ttsSegments(''), isEmpty);
     });
 
+    test('prefers a clause break in the second half of a long sentence', () {
+      final String text = '${'甲' * 50}，${'乙' * 50}';
+      final List<TtsSegment> segments = ttsSegments(text);
+
+      expect(segments.first.end, 51);
+      expect(segments.first.textIn(text), endsWith('，'));
+      expect(segments.last.end, text.length);
+    });
+
+    test('never splits a surrogate pair at a hard cut', () {
+      final String text = '${'甲' * 79}😀${'乙' * 20}';
+      final List<TtsSegment> segments = ttsSegments(text);
+
+      expect(segments.first.end, 79);
+      expect(
+        segments.every((TtsSegment segment) => segment.start != 80 && segment.end != 80),
+        isTrue,
+      );
+      expect(segments.map((TtsSegment s) => s.textIn(text)).join(), text);
+    });
+
+    test('chooses the voice language from the script of the text', () {
+      expect(ttsLanguageForText(''), 'zh-CN');
+      expect(ttsLanguageForText('第一章 中文内容很多 with abc'), 'zh-CN');
+      expect(ttsLanguageForText('Hello world, this is English.'), 'en-US');
+    });
+
     test('finds the segment holding an offset, clamping past the end', () {
       const String text = '一二三。四五六。';
       final List<TtsSegment> segments = ttsSegments(text);

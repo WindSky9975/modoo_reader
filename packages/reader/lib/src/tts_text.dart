@@ -15,6 +15,10 @@ const Set<String> _sentenceEnders = <String>{'。', '！', '？', '…', '；', 
 /// ender: closing quotes and brackets belong to the sentence they close.
 const Set<String> _trailingMarks = <String>{'”', '’', '」', '』', '）', '》', '"', "'", ')', ']'};
 
+/// Marks that make a better break point than cutting a sentence in half when
+/// it is longer than the engine's preferred utterance length.
+const Set<String> _clauseBreakers = <String>{'，', '、', '：', '；', ',', ':', ';', ' ', '\t'};
+
 /// A span of [text] that should be spoken as one utterance.
 final class TtsSegment {
   const TtsSegment({required this.start, required this.end});
@@ -49,27 +53,103 @@ List<TtsSegment> ttsSegments(String text, {int maxLength = 80}) {
   int index = start;
   while (index < text.length) {
     final bool atEnder = _sentenceEnders.contains(text[index]);
-    if (!atEnder) {
-      if (index - start >= maxLength) {
-        segments.add(TtsSegment(start: start, end: index));
-        start = _skipSpace(text, index);
+    if (atEnder && index - start < maxLength) {
+      int end = index + 1;
+      while (end < text.length && _trailingMarks.contains(text[end])) {
+        end++;
       }
-      index++;
+      // Keep the ender, but never let glued closing marks push the segment
+      // over the engine limit.
+      final int cap = start + maxLength;
+      if (end > cap) end = cap;
+      segments.add(TtsSegment(start: start, end: end));
+      start = _skipSpace(text, end);
+      index = start;
       continue;
     }
-    int end = index + 1;
-    while (end < text.length && _trailingMarks.contains(text[end])) {
-      end++;
+    if (index - start >= maxLength) {
+      // Leave the final character for an ender that sits just past the limit,
+      // so the next segment is a short "字。" rather than a lone punctuation
+      // mark. Otherwise prefer a clause break in the second half, and fall
+      // back to a hard cut.
+      final int limit = atEnder && index > start ? index - 1 : index;
+      final int hardEnd = _preferredBreak(text, start, limit, maxLength) ?? limit;
+      final int end = _safeEnd(text, start, hardEnd);
+      segments.add(TtsSegment(start: start, end: end));
+      start = _skipSpace(text, end);
+      index = start;
+      continue;
     }
-    segments.add(TtsSegment(start: start, end: end));
-    start = _skipSpace(text, end);
-    index = start;
+    index++;
   }
   if (start < text.length) {
     segments.add(TtsSegment(start: start, end: text.length));
   }
   return segments;
 }
+
+/// Best clause boundary inside the last [maxLength] ~/ 2 characters.
+int? _preferredBreak(String text, int start, int limit, int maxLength) {
+  final int floor = start + maxLength ~/ 2;
+  for (int i = limit - 1; i >= floor && i >= start; i--) {
+    final String ch = text[i];
+    if (!_clauseBreakers.contains(ch)) continue;
+    final int end = ch == ' ' || ch == '\t' ? i : i + 1;
+    if (end > start) return end;
+  }
+  return null;
+}
+
+/// Clamps [end] to the text and never splits a UTF-16 surrogate pair.
+int _safeEnd(String text, int start, int end) {
+  if (end < start) end = start;
+  if (end > text.length) end = text.length;
+  if (end > start && end < text.length) {
+    final int unit = text.codeUnitAt(end - 1);
+    final int next = text.codeUnitAt(end);
+    if (unit >= 0xD800 && unit <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF) {
+      end--;
+    }
+  }
+  if (end <= start && start < text.length) {
+    end = start + 1;
+    if (end < text.length) {
+      final int unit = text.codeUnitAt(start);
+      final int next = text.codeUnitAt(end);
+      if (unit >= 0xD800 && unit <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF) {
+        end++;
+      }
+    }
+  }
+  return end;
+}
+
+/// Language tag to hand to the platform speech engine.
+///
+/// The first few hundred non-space characters decide by script; mixed text
+/// with at least 20% CJK is read as Chinese, which keeps a Chinese novel with
+/// occasional English names on the Chinese voice instead of switching voices
+/// sentence by sentence.
+String ttsLanguageForText(String text) {
+  int counted = 0;
+  int cjk = 0;
+  for (final int rune in text.runes) {
+    if (_isSpaceOrControl(rune)) continue;
+    if (counted >= 200) break;
+    counted++;
+    if ((rune >= 0x4E00 && rune <= 0x9FFF) ||
+        (rune >= 0x3400 && rune <= 0x4DBF) ||
+        (rune >= 0xF900 && rune <= 0xFAFF) ||
+        (rune >= 0x20000 && rune <= 0x2A6DF)) {
+      cjk++;
+    }
+  }
+  if (counted == 0) return 'zh-CN';
+  return cjk / counted >= 0.2 ? 'zh-CN' : 'en-US';
+}
+
+bool _isSpaceOrControl(int rune) =>
+    rune <= 0x20 || rune == 0xA0 || rune == 0x3000 || (rune >= 0x7F && rune <= 0x9F);
 
 /// The segment containing [offset], or the last one when [offset] is past the
 /// end (the reader may hold a position from a longer previous layout).
@@ -82,7 +162,7 @@ int ttsSegmentIndexFor(List<TtsSegment> segments, int offset) {
 
 int _skipSpace(String text, int index) {
   int i = index;
-  while (i < text.length && (text[i] == ' ' || text[i] == '\t' || text[i] == '\n')) {
+  while (i < text.length && _isSpaceOrControl(text.codeUnitAt(i))) {
     i++;
   }
   return i;

@@ -177,6 +177,9 @@ class ModooLocalizationsZh extends ModooLocalizations {
   String get listenWaiting => '准备朗读…';
 
   @override
+  String get listenLoadingNext => '正在加载下一章…';
+
+  @override
   String listenFailed(String message) {
     return '朗读失败：$message';
   }

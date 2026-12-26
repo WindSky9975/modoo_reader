@@ -230,6 +230,10 @@
   "@listenWaiting": {
     "description": "Shown in the listen sheet before the first sentence starts."
   },
+  "listenLoadingNext": "正在加载下一章…",
+  "@listenLoadingNext": {
+    "description": "Shown in the listen sheet while the next chapter is loaded."
+  },
   "listenFailed": "朗读失败：{message}",
   "@listenFailed": {
     "description": "Shown when the platform speech engine reports an error.",

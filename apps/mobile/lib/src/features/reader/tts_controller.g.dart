@@ -54,23 +54,77 @@ final class SpeechEngineProvider
 
 String _$speechEngineHash() => r'18e4cc3a171db3132568ca58f449c1355854ed25';
 
-/// Speaks one chapter, sentence by sentence.
+/// Reads a book's text and chapter table through the app's providers.
+
+@ProviderFor(ttsLibrary)
+final ttsLibraryProvider = TtsLibraryProvider._();
+
+/// Reads a book's text and chapter table through the app's providers.
+
+final class TtsLibraryProvider extends $FunctionalProvider<TtsLibrary, TtsLibrary, TtsLibrary>
+    with $Provider<TtsLibrary> {
+  /// Reads a book's text and chapter table through the app's providers.
+  TtsLibraryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'ttsLibraryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$ttsLibraryHash();
+
+  @$internal
+  @override
+  $ProviderElement<TtsLibrary> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  TtsLibrary create(Ref ref) {
+    return ttsLibrary(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(TtsLibrary value) {
+    return $ProviderOverride(origin: this, providerOverride: $SyncValueProvider<TtsLibrary>(value));
+  }
+}
+
+String _$ttsLibraryHash() => r'042249c7f98a2abaa66dce6f0d546adbd32cf705';
+
+/// Speaks a book chapter by chapter, sentence by sentence.
 ///
-/// Sequential utterances instead of one long `speak()` call: pause/stop land at
-/// once, and every finished sentence gives the reader a new offset to scroll to.
+/// The controller owns chapter loading and continuation, so playback does not
+/// depend on the reader screen being mounted: a chapter that ends rolls into
+/// the next one even while the user is on another tab or the app is in the
+/// background. Sequential utterances instead of one long `speak()` call:
+/// pause/stop land at once, and every finished sentence gives the reader a new
+/// offset to scroll to.
 
 @ProviderFor(TtsController)
 final ttsControllerProvider = TtsControllerProvider._();
 
-/// Speaks one chapter, sentence by sentence.
+/// Speaks a book chapter by chapter, sentence by sentence.
 ///
-/// Sequential utterances instead of one long `speak()` call: pause/stop land at
-/// once, and every finished sentence gives the reader a new offset to scroll to.
+/// The controller owns chapter loading and continuation, so playback does not
+/// depend on the reader screen being mounted: a chapter that ends rolls into
+/// the next one even while the user is on another tab or the app is in the
+/// background. Sequential utterances instead of one long `speak()` call:
+/// pause/stop land at once, and every finished sentence gives the reader a new
+/// offset to scroll to.
 final class TtsControllerProvider extends $NotifierProvider<TtsController, TtsState> {
-  /// Speaks one chapter, sentence by sentence.
+  /// Speaks a book chapter by chapter, sentence by sentence.
   ///
-  /// Sequential utterances instead of one long `speak()` call: pause/stop land at
-  /// once, and every finished sentence gives the reader a new offset to scroll to.
+  /// The controller owns chapter loading and continuation, so playback does not
+  /// depend on the reader screen being mounted: a chapter that ends rolls into
+  /// the next one even while the user is on another tab or the app is in the
+  /// background. Sequential utterances instead of one long `speak()` call:
+  /// pause/stop land at once, and every finished sentence gives the reader a new
+  /// offset to scroll to.
   TtsControllerProvider._()
     : super(
         from: null,
@@ -95,12 +149,16 @@ final class TtsControllerProvider extends $NotifierProvider<TtsController, TtsSt
   }
 }
 
-String _$ttsControllerHash() => r'41e4188789a517c644497fbc1c3233c00b0c909f';
+String _$ttsControllerHash() => r'7632c1237e8793c4e2ed37f6c9ab671b6399bc19';
 
-/// Speaks one chapter, sentence by sentence.
+/// Speaks a book chapter by chapter, sentence by sentence.
 ///
-/// Sequential utterances instead of one long `speak()` call: pause/stop land at
-/// once, and every finished sentence gives the reader a new offset to scroll to.
+/// The controller owns chapter loading and continuation, so playback does not
+/// depend on the reader screen being mounted: a chapter that ends rolls into
+/// the next one even while the user is on another tab or the app is in the
+/// background. Sequential utterances instead of one long `speak()` call:
+/// pause/stop land at once, and every finished sentence gives the reader a new
+/// offset to scroll to.
 
 abstract class _$TtsController extends $Notifier<TtsState> {
   TtsState build();

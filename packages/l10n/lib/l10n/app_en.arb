@@ -90,6 +90,7 @@
   "listen": "Listen",
   "listenComingSoon": "Text to speech arrives with the plugin SDK (M4)",
   "listenWaiting": "Getting ready…",
+  "listenLoadingNext": "Loading next chapter…",
   "listenFailed": "Reading failed: {message}",
   "@listenFailed": {
     "placeholders": {

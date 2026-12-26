@@ -1,18 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:modoo_l10n/modoo_l10n.dart';
 
 import 'tts_controller.dart';
 
-/// Bottom sheet with playback controls for the current chapter.
+/// Bottom sheet with playback controls for the book being read.
 ///
 /// Playback belongs to [TtsController] rather than this sheet: the sheet may be
 /// dismissed while reading continues, and the reader keeps following the
 /// sentence being spoken.
 Future<void> showListenSheet(
   BuildContext context, {
+  required int bookId,
   required String title,
-  required String text,
   required int from,
   required int chapterIndex,
 }) {
@@ -21,20 +23,20 @@ Future<void> showListenSheet(
     showDragHandle: true,
     isScrollControlled: true,
     builder: (BuildContext sheetContext) =>
-        _ListenSheet(title: title, text: text, from: from, chapterIndex: chapterIndex),
+        _ListenSheet(bookId: bookId, title: title, from: from, chapterIndex: chapterIndex),
   );
 }
 
 class _ListenSheet extends ConsumerStatefulWidget {
   const _ListenSheet({
+    required this.bookId,
     required this.title,
-    required this.text,
     required this.from,
     required this.chapterIndex,
   });
 
+  final int bookId;
   final String title;
-  final String text;
   final int from;
   final int chapterIndex;
 
@@ -43,39 +45,51 @@ class _ListenSheet extends ConsumerStatefulWidget {
 }
 
 class _ListenSheetState extends ConsumerState<_ListenSheet> {
+  /// Rate being dragged in the sheet; the controller only hears the final
+  /// value so dragging the rate slider does not restart the sentence on every
+  /// tick.
+  double? _dragRate;
+
   @override
   void initState() {
     super.initState();
     // Start after the first frame: `start()` awaits the platform engine and
     // must not run inside initState.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final TtsState state = ref.read(ttsControllerProvider);
-      if (state.playing) return;
-      ref
-          .read(ttsControllerProvider.notifier)
-          .start(
-            title: widget.title,
-            text: widget.text,
-            from: widget.from,
-            chapterIndex: widget.chapterIndex,
-          );
+      if (!mounted) return;
+      unawaited(_begin());
     });
+  }
+
+  Future<void> _begin() async {
+    final TtsState current = ref.read(ttsControllerProvider);
+    final TtsController controller = ref.read(ttsControllerProvider.notifier);
+    if (current.bookId == widget.bookId && (current.playing || current.paused)) {
+      return;
+    }
+    if (current.playing || current.paused) {
+      await controller.stop();
+    }
+    await controller.start(
+      bookId: widget.bookId,
+      chapterIndex: widget.chapterIndex,
+      from: widget.from,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final TtsState state = ref.watch(ttsControllerProvider);
     final ModooLocalizations strings = context.l10n;
+    final bool sameBook = state.bookId == widget.bookId;
     // The controller may have moved on to the next chapter since this sheet was
     // opened, so the header follows the controller rather than the arguments.
-    final bool sameChapter = state.chapterIndex == widget.chapterIndex;
-    final String title = state.title.isNotEmpty ? state.title : widget.title;
-    final String spoken = sameChapter && state.segmentEnd > state.segmentStart
-        ? widget.text.substring(
-            state.segmentStart.clamp(0, widget.text.length),
-            state.segmentEnd.clamp(0, widget.text.length),
-          )
-        : '';
+    final String title = sameBook && state.title.isNotEmpty ? state.title : widget.title;
+    final String spoken = sameBook ? state.segmentText : '';
+    final String subtitle = spoken.isNotEmpty
+        ? spoken
+        : (state.loading ? strings.listenLoadingNext : strings.listenWaiting);
+    final double displayRate = (_dragRate ?? state.rate).clamp(0.5, 2.0).toDouble();
 
     return SafeArea(
       child: Padding(
@@ -100,7 +114,7 @@ class _ListenSheetState extends ConsumerState<_ListenSheet> {
             ),
             const SizedBox(height: 12),
             Text(
-              spoken.isEmpty ? strings.listenWaiting : spoken,
+              subtitle,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -118,28 +132,31 @@ class _ListenSheetState extends ConsumerState<_ListenSheet> {
             Row(
               children: <Widget>[
                 FilledButton.tonalIcon(
-                  onPressed: () {
-                    final TtsController controller = ref.read(ttsControllerProvider.notifier);
-                    if (state.playing) {
-                      controller.pause();
-                    } else if (state.paused) {
-                      controller.resume();
-                    } else {
-                      controller.start(
-                        title: widget.title,
-                        text: widget.text,
-                        from: widget.from,
-                        chapterIndex: widget.chapterIndex,
-                      );
-                    }
-                  },
+                  onPressed: state.loading
+                      ? null
+                      : () {
+                          final TtsController controller = ref.read(ttsControllerProvider.notifier);
+                          if (state.playing) {
+                            unawaited(controller.pause());
+                          } else if (sameBook && state.paused) {
+                            unawaited(controller.resume());
+                          } else {
+                            unawaited(
+                              controller.start(
+                                bookId: widget.bookId,
+                                chapterIndex: widget.chapterIndex,
+                                from: widget.from,
+                              ),
+                            );
+                          }
+                        },
                   icon: Icon(state.playing ? Icons.pause : Icons.play_arrow),
                   label: Text(state.playing ? strings.listenPause : strings.listenPlay),
                 ),
                 const SizedBox(width: 12),
                 IconButton(
                   tooltip: strings.listenStop,
-                  onPressed: () => ref.read(ttsControllerProvider.notifier).stop(),
+                  onPressed: () => unawaited(ref.read(ttsControllerProvider.notifier).stop()),
                   icon: const Icon(Icons.stop),
                 ),
                 const Spacer(),
@@ -156,18 +173,21 @@ class _ListenSheetState extends ConsumerState<_ListenSheet> {
                 Text(strings.listenRate),
                 Expanded(
                   child: Slider(
-                    value: state.rate,
+                    value: displayRate,
                     min: 0.5,
                     max: 2,
                     divisions: 6,
-                    label: state.rate.toStringAsFixed(1),
-                    onChanged: (double value) =>
-                        ref.read(ttsControllerProvider.notifier).setRate(value),
+                    label: displayRate.toStringAsFixed(1),
+                    onChanged: (double value) => setState(() => _dragRate = value),
+                    onChangeEnd: (double value) {
+                      setState(() => _dragRate = null);
+                      unawaited(ref.read(ttsControllerProvider.notifier).setRate(value));
+                    },
                   ),
                 ),
                 SizedBox(
                   width: 40,
-                  child: Text(state.rate.toStringAsFixed(1), textAlign: TextAlign.end),
+                  child: Text(displayRate.toStringAsFixed(1), textAlign: TextAlign.end),
                 ),
               ],
             ),
@@ -176,20 +196,6 @@ class _ListenSheetState extends ConsumerState<_ListenSheet> {
       ),
     );
   }
-}
-
-/// Kept out of the sheet so the reader can also start playback without opening
-/// the sheet (for example from a future lock-screen control).
-Future<void> startListening(
-  WidgetRef ref, {
-  required String title,
-  required String text,
-  required int from,
-  required int chapterIndex,
-}) {
-  return ref
-      .read(ttsControllerProvider.notifier)
-      .start(title: title, text: text, from: from, chapterIndex: chapterIndex);
 }
 
 /// Sleep timer picker. Shows the armed state on its face: a timer nobody can see

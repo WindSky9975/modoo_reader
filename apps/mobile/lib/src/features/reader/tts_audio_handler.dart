@@ -25,30 +25,40 @@ final class TtsAudioHandler extends BaseAudioHandler {
   final ProviderContainer _container;
   late final ProviderSubscription<TtsState> _subscription;
 
+  /// Last item pushed to the system, so a sentence callback does not rebuild
+  /// the notification for the same chapter over and over.
+  String? _mediaItemId;
+
   TtsController get _controller => _container.read(ttsControllerProvider.notifier);
 
   void _publish(TtsState state) {
     final bool hasChapter = state.title.isNotEmpty;
-    mediaItem.add(
-      hasChapter
-          ? MediaItem(
-              id: 'chapter-${state.chapterIndex}',
-              title: state.title,
-              artist: 'modoo_reader',
-              duration: null,
-            )
-          : null,
-    );
+    final String? itemId = hasChapter ? '${state.bookId ?? 0}-chapter-${state.chapterIndex}' : null;
+    if (itemId != _mediaItemId) {
+      _mediaItemId = itemId;
+      mediaItem.add(
+        hasChapter
+            ? MediaItem(id: itemId!, title: state.title, artist: 'modoo_reader', duration: null)
+            : null,
+      );
+    }
     playbackState.add(
       PlaybackState(
         controls: <MediaControl>[
           MediaControl.skipToPrevious,
           if (state.playing) MediaControl.pause else MediaControl.play,
+          MediaControl.skipToNext,
           MediaControl.stop,
         ],
-        systemActions: const <MediaAction>{MediaAction.stop},
+        systemActions: const <MediaAction>{
+          MediaAction.skipToPrevious,
+          MediaAction.skipToNext,
+          MediaAction.stop,
+        },
         androidCompactActionIndices: const <int>[0, 1, 2],
-        processingState: hasChapter ? AudioProcessingState.ready : AudioProcessingState.idle,
+        processingState: hasChapter
+            ? (state.loading ? AudioProcessingState.loading : AudioProcessingState.ready)
+            : AudioProcessingState.idle,
         playing: state.playing,
         updatePosition: Duration.zero,
         bufferedPosition: Duration.zero,
@@ -66,6 +76,12 @@ final class TtsAudioHandler extends BaseAudioHandler {
 
   @override
   Future<void> pause() => _controller.pause();
+
+  @override
+  Future<void> skipToNext() => _controller.skipToNextChapter();
+
+  @override
+  Future<void> skipToPrevious() => _controller.skipToPreviousChapter();
 
   @override
   Future<void> stop() async {

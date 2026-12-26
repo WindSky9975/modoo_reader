@@ -115,6 +115,9 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
   late final ProgressRepository _progressRepository;
   late final String _deviceId;
 
+  /// Latest speech state, used to tint the sentence being spoken.
+  TtsState _tts = const TtsState();
+
   /// Vertical insets shared by measuring and drawing a page.
   ///
   /// The bottom inset used to add another 8px on top of the system bar and
@@ -143,6 +146,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     )..start(DateTime.now());
     _progressRepository = ref.read(progressRepositoryProvider);
     _deviceId = ref.read(deviceIdProvider);
+    _tts = ref.read(ttsControllerProvider);
     unawaited(_restorePosition());
   }
 
@@ -634,73 +638,42 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     });
   }
 
-  /// Everything the speech controller needs for the chapter on screen.
-  ///
-  /// Offsets are chapter-relative: a saved progress offset is book-relative, so
-  /// the chapter's `startOffset` is subtracted once, here.
-  ({String title, String text, int from, int chapterIndex})? _listenPayload() {
+  Future<void> _openListen() async {
     final Chapter? chapter = _chapterAt(_chapterIndex);
-    final String? book = ref.read(bookTextProvider(widget.bookId)).value;
-    if (chapter == null || book == null || book.isEmpty) return null;
-    final int start = chapter.startOffset.clamp(0, book.length);
-    final int nextStart = _chapterIndex + 1 < _chapters.length
-        ? _chapters[_chapterIndex + 1].startOffset
-        : book.length;
-    final int end = nextStart.clamp(start, book.length);
+    if (chapter == null || _fullText.isEmpty) return;
+    final int start = chapter.startOffset.clamp(0, _fullText.length);
     final int absolute = _pages.isEmpty
         ? start
-        : _pages[_pageIndex.clamp(0, _pages.length - 1)].startOffset;
-    return (
-      title: chapter.title,
-      text: book.substring(start, end),
-      from: (absolute - start).clamp(0, end - start),
-      chapterIndex: _chapterIndex,
-    );
-  }
-
-  Future<void> _openListen() async {
-    final ({String title, String text, int from, int chapterIndex})? payload = _listenPayload();
-    if (payload == null) return;
+        : chapter.startOffset + _pages[_pageIndex.clamp(0, _pages.length - 1)].startOffset;
+    final int from = (absolute - start).clamp(0, chapter.length);
     await showListenSheet(
       context,
-      title: payload.title,
-      text: payload.text,
-      from: payload.from,
-      chapterIndex: payload.chapterIndex,
+      bookId: widget.bookId,
+      title: chapter.title,
+      from: from,
+      chapterIndex: _chapterIndex,
     );
   }
 
   /// Keeps the page in step with the sentence being spoken.
   void _followSpeech(TtsState speech) {
+    if (speech.bookId != widget.bookId) return;
     final Chapter? chapter = _chapterAt(speech.chapterIndex);
     if (chapter == null || !speech.playing) return;
-    final int absolute = chapter.startOffset + speech.segmentStart;
-    final bool sameChapter = speech.chapterIndex == _chapterIndex;
-    final bool visible =
-        sameChapter &&
-        _pageIndex < _pages.length &&
-        absolute >= _pages[_pageIndex].startOffset &&
-        absolute < _pages[_pageIndex].endOffset;
-    if (!visible) _jumpTo(speech.chapterIndex, speech.segmentStart);
-  }
-
-  /// When a chapter is read to the end, carry on with the next one.
-  void _continueListening() {
-    if (_chapterIndex + 1 >= _chapters.length) return;
-    _goToChapter(_chapterIndex + 1);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final ({String title, String text, int from, int chapterIndex})? payload = _listenPayload();
-      if (payload == null) return;
-      ref
-          .read(ttsControllerProvider.notifier)
-          .start(
-            title: payload.title,
-            text: payload.text,
-            from: payload.from,
-            chapterIndex: payload.chapterIndex,
-          );
-    });
+    if (speech.chapterIndex == _chapterIndex) {
+      if (_pages.isEmpty) return;
+      final int page = pageIndexForOffset(_pages, speech.segmentStart.clamp(0, chapter.length));
+      if (page != _pageIndex) {
+        if (_pageController.hasClients) {
+          _pageController.jumpToPage(page);
+        } else {
+          setState(() => _pageIndex = page);
+          _saveProgress();
+        }
+      }
+      return;
+    }
+    _jumpTo(speech.chapterIndex, speech.segmentStart);
   }
 
   void _onPageChanged(int index) {
@@ -1231,10 +1204,19 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
           in ref.watch(annotationsProvider(widget.bookId)).value ?? const <Annotation>[])
         if (note.highlighted && note.chapterIndex == chapterIndex) note,
     ];
+    final bool speakingHere =
+        _tts.bookId == widget.bookId && _tts.playing && _tts.chapterIndex == chapterIndex;
     final Widget pageText = Text.rich(
       // Same style, alignment and squeezing the paginator measured with,
       // otherwise page breaks drift from the glyphs.
-      _styledBody(pageBody, bodyStart, highlights, spec),
+      _styledBody(
+        pageBody,
+        bodyStart,
+        highlights,
+        spec,
+        spokenStart: speakingHere ? _tts.segmentStart : -1,
+        spokenEnd: speakingHere ? _tts.segmentEnd : -1,
+      ),
       style: readerTextStyle(spec),
       textAlign: readerTextAlign(spec),
     );
@@ -1427,32 +1409,48 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
   /// Both toggles change the advance of individual characters, so they have to
   /// be expressed as spans and given to the paginator as well; styling the
   /// text only at draw time would make pages drift.
-  TextSpan _styledBody(String body, int bodyStart, List<Annotation> highlights, LayoutSpec spec) {
+  TextSpan _styledBody(
+    String body,
+    int bodyStart,
+    List<Annotation> highlights,
+    LayoutSpec spec, {
+    required int spokenStart,
+    required int spokenEnd,
+  }) {
     final TextStyle base = readerTextStyle(spec);
     final Color tint = Theme.of(context).colorScheme.primary.withValues(alpha: 0.16);
+    final Color spokenTint = Theme.of(context).colorScheme.primary.withValues(alpha: 0.08);
     final bool squeeze = specSqueezesPunctuation(spec);
     bool highlightedAt(int index) {
       final int at = bodyStart + index;
       return highlights.any((Annotation note) => at >= note.startOffset && at < note.endOffset);
     }
 
+    bool spokenAt(int index) {
+      if (spokenStart < 0 || spokenEnd <= spokenStart) return false;
+      final int at = bodyStart + index;
+      return at >= spokenStart && at < spokenEnd;
+    }
+
     final List<InlineSpan> spans = <InlineSpan>[];
     int index = 0;
     while (index < body.length) {
       final bool marked = highlightedAt(index);
+      final bool spoken = spokenAt(index);
       final bool squeezed = squeeze && isSqueezable(body[index]);
       int end = index + 1;
       while (end < body.length &&
           highlightedAt(end) == marked &&
+          spokenAt(end) == spoken &&
           (squeeze && isSqueezable(body[end])) == squeezed) {
         end++;
       }
       spans.add(
         TextSpan(
           text: body.substring(index, end),
-          style: marked || squeezed
+          style: marked || squeezed || spoken
               ? base.copyWith(
-                  backgroundColor: marked ? tint : null,
+                  backgroundColor: marked ? tint : (spoken ? spokenTint : null),
                   letterSpacing: squeezed ? (base.letterSpacing ?? 0) - spec.fontSize * 0.5 : null,
                 )
               : null,
@@ -1830,14 +1828,25 @@ class _ReaderPageState extends ConsumerState<ReaderPage> with TickerProviderStat
     final ReaderSettings settings = ref.watch(readerSettingsControllerProvider);
     final String bookTitle = ref.watch(bookByIdProvider(widget.bookId)).value?.title ?? '';
 
-    // Follow the sentence being spoken, and roll into the next chapter when the
-    // current one ends.
+    // Follow the sentence being spoken. Chapter continuation belongs to the
+    // controller so playback keeps going while the reader is not on screen.
     ref.listen<TtsState>(ttsControllerProvider, (TtsState? previous, TtsState next) {
-      if (!next.playing) {
-        if (previous != null && previous.playing && !next.paused) _continueListening();
+      final bool changed =
+          previous?.bookId != next.bookId ||
+          previous?.chapterIndex != next.chapterIndex ||
+          previous?.segmentStart != next.segmentStart ||
+          previous?.segmentEnd != next.segmentEnd ||
+          previous?.playing != next.playing ||
+          previous?.paused != next.paused ||
+          previous?.loading != next.loading ||
+          previous?.segmentText != next.segmentText;
+      if (changed) setState(() => _tts = next);
+      if (next.bookId != widget.bookId || !next.playing) return;
+      if (previous?.bookId == next.bookId &&
+          previous?.chapterIndex == next.chapterIndex &&
+          previous?.segmentStart == next.segmentStart) {
         return;
       }
-      if (previous?.segmentStart == next.segmentStart) return;
       _followSpeech(next);
     });
 

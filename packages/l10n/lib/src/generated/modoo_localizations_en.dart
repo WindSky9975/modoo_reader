@@ -179,6 +179,9 @@ class ModooLocalizationsEn extends ModooLocalizations {
   String get listenWaiting => 'Getting ready…';
 
   @override
+  String get listenLoadingNext => 'Loading next chapter…';
+
+  @override
   String listenFailed(String message) {
     return 'Reading failed: $message';
   }
