@@ -3,9 +3,9 @@
 一个 **本地优先** 的开源中文小说阅读器。Flutter 编写，当前只做 Android；**不内置任何书源**，只做一个干净的阅读工具。
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Status](https://img.shields.io/badge/status-v0.2.0-yellow)
+![Status](https://img.shields.io/badge/status-v0.2.1-yellow)
 
-> 当前状态：**v0.2.0 已发布**。导入、分页阅读、排版、标注、听书、WebDAV 同步、书源规则都已可用，
+> 当前状态：**v0.2.1 已发布**。导入、分页阅读、排版、标注、听书、WebDAV 同步、书源规则都已可用，
 > `dart run tool/tasks.dart check` 全绿，真机（Pixel_3a / Android 15）逐项验证过。
 > 桌面端与 Web 端**不在当前计划内**：先把 Android 做扎实。
 
